@@ -55,6 +55,12 @@
   td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; }
   .bar { height:8px; background:var(--accent); border-radius:4px; }
   footer { text-align:center; padding:8px 12px 24px; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:20; }
+  #modal.open { display:flex; }
+  #modal .box { background:#fff; border-radius:12px; padding:16px; width:min(720px, 94vw); max-height:88vh; display:flex; flex-direction:column; gap:10px; }
+  #modal h3 { margin:0; font-size:16px; }
+  #modal pre { white-space:pre-wrap; word-break:break-word; font-family:Consolas,"Courier New",monospace; font-size:13px; background:#fbfbfc; border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; margin:0; flex:1; }
+  #modal input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
 </style>
 </head>
 <body>
@@ -73,7 +79,9 @@
     <div class="warnline" id="safetyWarn">ยังไม่มี "advice อาการที่ต้องกลับมาพบก่อน"</div>
     <div class="row">
       <button id="btnCopy" class="primary">Copy ทั้งหมด</button>
-      <span class="note">บรรทัดที่ว่างจะไม่ถูก copy</span>
+      <button id="btnSave">Save เก็บไว้พัฒนาแม่แบบ</button>
+      <span class="spacer"></span>
+      <button id="btnSaveSetup" class="small" title="ตั้งค่าที่เก็บ (Google Sheet)">⚙</button>
     </div>
   </div>
   <section id="stats">
@@ -84,8 +92,9 @@
     <button id="btnResetStats" class="small">ล้างสถิติเครื่องนี้</button>
   </section>
 </main>
-<footer class="note">ห้ามพิมพ์ชื่อ HN เลขบัตร หรือข้อมูลที่ระบุตัวคนไข้ในหน้านี้ ข้อความในโน้ตไม่ถูกบันทึกและถูกล้างเมื่อปิดหน้า</footer>
+<footer class="note">ห้ามพิมพ์ชื่อ HN เลขบัตร หรือข้อมูลที่ระบุตัวคนไข้ในหน้านี้ โน้ตถูกล้างเมื่อปิดหน้า และถูกส่งออกเฉพาะตอนกด Save แล้วกดยืนยันเท่านั้น</footer>
 <div id="toast"></div>
+<div id="modal"><div class="box" id="modalBox"></div></div>
 
 <script>
 /* =====================================================================
@@ -333,6 +342,53 @@ function clearAll() {
 }
 $("#btnClearAll").addEventListener("click", () => { clearAll(); setCase(null); });
 
+/* ---------- Save: send the note to Owner's own Google Sheet (Apps Script web app).
+   The web app address is kept only in this browser (localStorage), never in this public page. ---------- */
+const SAVE_URL_KEY = "save-url-v1";
+const getSaveUrl = () => { try { return localStorage.getItem(SAVE_URL_KEY) || ""; } catch (e) { return ""; } };
+function openModal(html) { $("#modalBox").innerHTML = html; $("#modal").classList.add("open"); }
+function closeModal() { $("#modal").classList.remove("open"); $("#modalBox").innerHTML = ""; }
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+
+function openSetup(thenSave) {
+  openModal(`<h3>ตั้งค่า Save (ทำครั้งเดียวต่อเครื่อง)</h3>
+    <div class="note">วางลิงก์ Web app ของ Google Sheet ส่วนตัว (ขึ้นต้นด้วย https://script.google.com/macros/s/ ...) ลิงก์นี้เก็บแค่ในเบราว์เซอร์เครื่องนี้</div>
+    <input id="saveUrlInput" type="text" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="row"><button class="primary" id="mSaveUrl">บันทึกการตั้งค่า</button><button id="mClearUrl">ลบการตั้งค่าเครื่องนี้</button><span class="spacer"></span><button id="mCancel">ปิด</button></div>`);
+  $("#saveUrlInput").value = getSaveUrl();
+  $("#mCancel").onclick = closeModal;
+  $("#mClearUrl").onclick = () => { localStorage.removeItem(SAVE_URL_KEY); closeModal(); toast("ลบการตั้งค่าแล้ว"); };
+  $("#mSaveUrl").onclick = () => {
+    const u = $("#saveUrlInput").value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) { toast("ลิงก์ไม่ถูกต้อง ต้องลงท้ายด้วย /exec"); return; }
+    localStorage.setItem(SAVE_URL_KEY, u); closeModal(); toast("ตั้งค่าแล้ว");
+    if (thenSave) openSaveConfirm();
+  };
+}
+
+function openSaveConfirm() {
+  const note = composeNote();
+  if (!note) return toast("ยังไม่มีข้อความ");
+  if (!getSaveUrl()) return openSetup(true);
+  openModal(`<h3>ตรวจข้อความก่อนบันทึก</h3>
+    <div class="note">ข้อความนี้จะถูกเก็บใน Google Sheet ส่วนตัวของโอม ตรวจว่าไม่มีชื่อ HN หรือเลขบัตรคนไข้</div>
+    <pre>${esc(note)}</pre>
+    <div class="row"><button class="primary" id="mConfirm">ยืนยันบันทึก</button><span class="spacer"></span><button id="mCancel">ยกเลิก</button></div>`);
+  $("#mCancel").onclick = closeModal;
+  $("#mConfirm").onclick = async () => {
+    $("#mConfirm").disabled = true;
+    const payload = { v: 1, case: currentCase ? currentCase.id : "", buttons: [...new Set(inserted)], note };
+    try {
+      await fetch(getSaveUrl(), { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      closeModal(); toast("ส่งบันทึกแล้ว");
+    } catch (e) {
+      closeModal(); toast("บันทึกไม่สำเร็จ เครื่องนี้อาจถูกบล็อก Google");
+    }
+  };
+}
+$("#btnSave").addEventListener("click", openSaveConfirm);
+$("#btnSaveSetup").addEventListener("click", () => openSetup(false));
+
 /* ---------- stats: month, case, button ids, safety yes/no. Never the note text. ---------- */
 function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || []; } catch (e) { return []; } }
 function saveStats(a) { try { localStorage.setItem(STATS_KEY, JSON.stringify(a.slice(-5000))); } catch (e) {} }
@@ -365,7 +421,7 @@ $("#btnExport").addEventListener("click", () => {
 $("#btnResetStats").addEventListener("click", () => { localStorage.removeItem(STATS_KEY); renderStats(); toast("ล้างสถิติแล้ว"); });
 
 /* wipe the note when leaving / restoring the page */
-window.addEventListener("pagehide", clearAll);
+window.addEventListener("pagehide", () => { clearAll(); closeModal(); });
 window.addEventListener("pageshow", e => { if (e.persisted) clearAll(); });
 
 build();
