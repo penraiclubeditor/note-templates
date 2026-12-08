@@ -6,7 +6,7 @@
 <meta name="robots" content="noindex, nofollow">
 <title>แม่แบบบันทึก</title>
 <style>
-  :root { --bg:#f6f7f9; --card:#fff; --line:#dde1e6; --text:#1d2329; --muted:#6b7480; --accent:#1f6feb; --sug:#d97706; --ok:#1a7f37; }
+  :root { --bg:#f6f7f9; --card:#fff; --line:#dde1e6; --text:#1d2329; --muted:#6b7480; --accent:#1f6feb; --sug:#d97706; }
   * { box-sizing:border-box; }
   body { margin:0; font-family:"Sarabun","Tahoma","Segoe UI",sans-serif; font-size:15px; background:var(--bg); color:var(--text); }
   header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
@@ -19,31 +19,37 @@
   .cases { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
   .cases .lbl { color:var(--muted); font-size:13px; margin-right:2px; }
   .case.on { background:#fff4e5; border-color:var(--sug); color:#8a4b00; font-weight:600; }
-  main { padding:12px; display:flex; flex-direction:column; gap:12px; max-width:1500px; margin:0 auto; }
-  .sec { display:grid; grid-template-columns: 1fr 1fr; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
-  @media (max-width:1000px) { .sec { grid-template-columns:1fr; } }
-  .sec h2 { margin:0 0 8px; font-size:15px; display:flex; gap:8px; align-items:center; }
-  .sec h2 .en { color:var(--muted); font-weight:400; font-size:13px; }
-  .grp { font-size:12px; color:var(--muted); margin:8px 0 4px; }
-  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  main { padding:12px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; max-width:1600px; margin:0 auto; align-items:start; }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  #left { display:flex; flex-direction:column; gap:8px; }
+  .sec { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px 10px; }
+  .sec h2 { margin:0 0 6px; font-size:14px; display:flex; gap:8px; align-items:baseline; }
+  .sec h2 .en { color:var(--muted); font-weight:400; font-size:12px; }
+  .grp { font-size:12px; color:var(--muted); margin:6px 0 3px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
   .chip { display:inline-flex; align-items:stretch; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--card); }
-  .chip > button { border:0; border-radius:0; padding:4px 10px; font-size:14px; background:transparent; }
-  .chip > button + button { border-left:1px solid var(--line); color:var(--accent); font-weight:600; padding:4px 8px; }
+  .chip > button { border:0; border-radius:0; padding:3px 9px; font-size:14px; background:transparent; }
+  .chip > button + button { border-left:1px solid var(--line); color:var(--accent); font-weight:600; padding:3px 8px; }
   .chip > button:hover { background:#eef4ff; }
   .chip.sug { border-color:var(--sug); box-shadow:0 0 0 1px var(--sug) inset; }
   .chip.sug > button:first-child::before { content:"★ "; color:var(--sug); }
   .chip.used { background:#eef4ff; }
   .chip .name.hasopts { cursor:default; color:var(--muted); }
   .chip .name.hasopts:hover { background:transparent; }
-  textarea { width:100%; min-height:90px; resize:vertical; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
-  textarea:focus { outline:2px solid #b6d0ff; background:#fff; }
-  .edhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:13px; color:var(--muted); }
+  #right { position:sticky; top:62px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; max-height:calc(100vh - 74px); display:flex; flex-direction:column; }
+  @media (max-width:1000px) { #right { position:static; max-height:none; } }
+  .edhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:13px; color:var(--muted); }
+  #paper { flex:1; overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; padding:6px 4px; min-height:260px; }
+  #paper textarea { display:block; width:100%; border:0; background:transparent; resize:none; overflow:hidden; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:2px 8px; min-height:25px; color:var(--text); }
+  #paper textarea:focus { outline:none; background:#eef4ff; border-radius:4px; }
+  #paper textarea::placeholder { color:#c3c9d0; }
   .note { font-size:13px; color:var(--muted); }
-  .warnline { font-size:13px; color:#8a4b00; background:#fff4e5; border-radius:8px; padding:6px 10px; display:none; }
+  .warnline { font-size:13px; color:#8a4b00; background:#fff4e5; border-radius:8px; padding:6px 10px; margin-top:8px; display:none; }
   .warnline.show { display:block; }
+  .row { display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap; }
   #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1d2329; color:#fff; padding:10px 18px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:10; }
   #toast.show { opacity:1; }
-  #stats { display:none; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #stats { display:none; grid-column:1/-1; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
   #stats.open { display:block; }
   table { border-collapse:collapse; width:100%; font-size:14px; margin-bottom:12px; }
   td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; }
@@ -56,108 +62,161 @@
   <h1>แม่แบบบันทึก</h1>
   <div class="cases" id="cases"><span class="lbl">เคส:</span></div>
   <div class="spacer"></div>
-  <button id="btnClearAll" class="small">ล้างทั้งหมด</button>
   <button id="btnStats" class="small">สถิติ</button>
-  <button id="btnCopy" class="primary">Copy ทั้งหมด</button>
 </header>
 
-<main id="main">
-  <div class="warnline" id="safetyWarn">ยังไม่มีคำแนะนำอาการที่ต้องกลับมา (red flags) ในส่วนการรักษา</div>
-  <!-- sections are built here -->
+<main>
+  <div id="left"></div>
+  <div id="right">
+    <div class="edhead"><span>โน้ตรวมทั้งหมด (คลิกแก้ได้ทุกบรรทัด)</span><button id="btnClearAll" class="small">ล้างทั้งหมด</button></div>
+    <div id="paper"></div>
+    <div class="warnline" id="safetyWarn">ยังไม่มี "advice อาการที่ต้องกลับมาพบก่อน"</div>
+    <div class="row">
+      <button id="btnCopy" class="primary">Copy ทั้งหมด</button>
+      <span class="note">บรรทัดที่ว่างจะไม่ถูก copy</span>
+    </div>
+  </div>
   <section id="stats">
     <h2 style="margin-top:0;font-size:15px">สถิติการใช้ (เก็บเฉพาะในเบราว์เซอร์เครื่องนี้)</h2>
-    <p class="note">เก็บแค่: เดือน, เคสที่เลือก, ชิ้นข้อความที่จิ้มใส่ และมีคำแนะนำความปลอดภัยหรือไม่ ไม่เก็บข้อความในกล่องที่พิมพ์หรือแก้เอง</p>
+    <p class="note">เก็บแค่: เดือน, เคสที่เลือก, ปุ่มที่กด และมีคำแนะนำอาการที่ต้องกลับมาหรือไม่ ไม่เก็บข้อความในโน้ต</p>
     <div id="statsBody"></div>
     <button id="btnExport" class="small">ดาวน์โหลดสถิติ (ไฟล์)</button>
     <button id="btnResetStats" class="small">ล้างสถิติเครื่องนี้</button>
   </section>
 </main>
-<footer class="note">ห้ามพิมพ์ชื่อ HN เลขบัตร หรือข้อมูลที่ระบุตัวคนไข้ในหน้านี้ ข้อความในกล่องไม่ถูกบันทึกและถูกล้างเมื่อปิดหน้า</footer>
+<footer class="note">ห้ามพิมพ์ชื่อ HN เลขบัตร หรือข้อมูลที่ระบุตัวคนไข้ในหน้านี้ ข้อความในโน้ตไม่ถูกบันทึกและถูกล้างเมื่อปิดหน้า</footer>
 <div id="toast"></div>
 
 <script>
 /* =====================================================================
-   ข้อมูลแม่แบบ (แก้ / เพิ่มได้ตรงนี้)  — ทั้งหมดเป็นตัวอย่าง รอแทนด้วยของโอม
+   ข้อมูลแม่แบบ (แก้ / เพิ่มได้ตรงนี้)
 
-   SECTIONS : ส่วนของโน้ต เรียงตามลำดับที่จะ copy
-              head = หัวข้อที่พิมพ์ลงโน้ต (เว้นว่างได้)
-   SNIPPETS : ชิ้นข้อความที่จิ้มใส่ในแต่ละส่วน
-              id    = รหัสสั้น ไม่ซ้ำ (ใช้นับสถิติ)
-              label = ชื่อบนปุ่ม,  grp = กลุ่มย่อย
-              text  = ข้อความที่จะใส่  ถ้ามี {} ให้ใส่ opts
-              opts  = ตัวเลือกที่จะแทน {} เช่น ข้าง Rt / Lt
-              safety= true ถ้าเป็นคำแนะนำความปลอดภัย
-   CASES    : เคสที่ใช้บ่อย  suggest = ชิ้นที่แนะนำในแต่ละส่วน (ขึ้นดาว ★)
+   SECTIONS : บรรทัดของโน้ต เรียงตามลำดับที่จะ copy
+              prefix = คำนำหน้าบรรทัด เช่น "PE : "
+              join   = ตัวเชื่อมเมื่อกดหลายปุ่มในบรรทัดเดียว เช่น ", " หรือ " + "
+                       "\n" = แต่ละปุ่มขึ้นบรรทัดใหม่
+   SNIPPETS : ปุ่มในแต่ละส่วน
+              id = รหัสไม่ซ้ำ (นับสถิติ), label = ชื่อบนปุ่ม, grp = กลุ่ม
+              text = ข้อความที่จะใส่  ถ้ามี {} ให้ใส่ opts (เช่น Rt / Lt)
+              safety = true ถ้าเป็นคำแนะนำความปลอดภัย
+   CASES    : เคสที่ใช้บ่อย  suggest = ปุ่มที่แนะนำ (ขึ้นดาว ★)
    ===================================================================== */
 const SECTIONS = [
-  { id: "hx", th: "ประวัติ",       en: "History",        head: "Hx:" },
-  { id: "pe", th: "ตรวจร่างกาย",  en: "Physical exam",  head: "PE:" },
-  { id: "dx", th: "วินิจฉัย",      en: "Diagnosis",      head: "Dx:" },
-  { id: "mx", th: "การรักษา",     en: "Management",     head: "Mx:" }
+  { id: "hx",   th: "ประวัติ",          en: "History",            prefix: "",          join: " " },
+  { id: "pe",   th: "ตรวจร่างกาย",     en: "PE",                 prefix: "PE : ",     join: ", " },
+  { id: "film", th: "ภาพรังสี",         en: "Film",               prefix: "Film : ",   join: ", " },
+  { id: "imp",  th: "วินิจฉัย",         en: "Imp",                prefix: "Imp : ",    join: ", " },
+  { id: "tx",   th: "ยา / หัตถการ",     en: "Medication",         prefix: "",          join: "\n" },
+  { id: "adv",  th: "คำแนะนำ",         en: "Advice",             prefix: "Advice ",   join: " + " },
+  { id: "fu",   th: "นัด",              en: "F/U",                prefix: "",          join: " + " }
 ];
+const SIDES = ["Rt", "Lt"];
+const SIDES3 = ["Rt", "Lt", "both"];
 
 const SNIPPETS = {
   hx: [
-    { id: "hx-fever",  grp: "อาการทั่วไป", label: "ไข้", text: "Fever {} days PTA", opts: ["1", "2", "3", "5", "7"] },
-    { id: "hx-uri",    grp: "อาการทั่วไป", label: "ไอ น้ำมูก เจ็บคอ", text: "Cough, rhinorrhea, sore throat" },
-    { id: "hx-nodysp", grp: "อาการทั่วไป", label: "ไม่หอบ", text: "No dyspnea, no chest pain" },
-    { id: "hx-ear",    grp: "หู", label: "ปวดหู", text: "{} ear pain", opts: ["Rt", "Lt", "Both"] },
-    { id: "hx-earfl",  grp: "หู", label: "หูน้ำไหล", text: "{} ear discharge", opts: ["Rt", "Lt", "Both"] },
-    { id: "hx-diar",   grp: "ท้อง", label: "ถ่ายเหลว", text: "Watery diarrhea {} times/day", opts: ["3", "5", "10"] },
-    { id: "hx-nv",     grp: "ท้อง", label: "คลื่นไส้ อาเจียน", text: "Nausea, vomiting" },
-    { id: "hx-nobld",  grp: "ท้อง", label: "ไม่มีมูกเลือด", text: "No mucous bloody stool" },
-    { id: "hx-nkda",   grp: "ทุกเคส", label: "NKDA", text: "NKDA" },
-    { id: "hx-ud",     grp: "ทุกเคส", label: "ไม่มีโรคประจำตัว", text: "No underlying disease" }
+    { id: "hx-back",    grp: "อาการหลัก", label: "ปวดหลัง", text: "ปวดหลัง" },
+    { id: "hx-rad",     grp: "อาการหลัก", label: "ร้าวลงขา", text: "ร้าวลงขา{}", opts: SIDES3 },
+    { id: "hx-knee",    grp: "อาการหลัก", label: "ปวดเข่า", text: "ปวดเข่า{}", opts: SIDES3 },
+    { id: "hx-wrist",   grp: "อาการหลัก", label: "ปวดข้อมือ", text: "ปวดข้อมือ{}", opts: SIDES },
+    { id: "hx-shoulder",grp: "อาการหลัก", label: "ปวดไหล่", text: "ปวดไหล่{}", opts: SIDES },
+    { id: "hx-elbow",   grp: "อาการหลัก", label: "ปวดศอก", text: "ปวดศอก{}", opts: SIDES },
+    { id: "hx-ankle",   grp: "อาการหลัก", label: "ปวดข้อเท้า", text: "ปวดข้อเท้า{}", opts: SIDES },
+    { id: "hx-dur",     grp: "ระยะเวลา", label: "เป็นมา", text: "{}", opts: ["3 วัน", "1 wk", "2 wk", "1 mo", "2 เดือน", "3 เดือน"] },
+    { id: "hx-onoff",   grp: "ลักษณะ", label: "เป็นๆหายๆ", text: "เป็นๆหายๆ" },
+    { id: "hx-worse",   grp: "ลักษณะ", label: "เป็นมากขึ้น", text: "เป็นมากขึ้น" },
+    { id: "hx-walk",    grp: "ลักษณะ", label: "เดินเยอะ", text: "เดินเยอะ" },
+    { id: "hx-fall",    grp: "อุบัติเหตุ", label: "ล้ม เท้าบิด", text: "อุบัติเหตุล้ม ก้าวพลาด เท้าบิด วันที่  เวลา  น." },
+    { id: "hx-never",   grp: "เคยรักษา", label: "ไม่เคยรักษาที่ใด", text: "ไม่เคยรักษาที่ใด" },
+    { id: "hx-thai",    grp: "เคยรักษา", label: "เคยรักษาแผนไทย", text: "เคยรักษาแพทย์แผนไทย อาการดีขึ้นบางส่วน" },
+    { id: "hx-gaba",    grp: "เคยรักษา", label: "เคยกิน Gabapentin ดี", text: "เคยกิน Gabapentin(300) แล้วดี" },
+    { id: "hx-hnp",     grp: "โรคเดิม", label: "เป็นหมอนรองกระดูก", text: "เป็นหมอนรองกระดูกอยู่แล้ว" },
+    { id: "hx-postop",  grp: "หลังผ่าตัด", label: "Case S/P ORIF", text: "Case : Closed fracture {} ... S/P ORIF with ... วันที่  ( mo)", opts: ["Rt", "Lt"] }
   ],
   pe: [
-    { id: "pe-ga",     grp: "ทั่วไป", label: "GA ดี", text: "GA: good consciousness, not pale, no jaundice" },
-    { id: "pe-v",      grp: "ทั่วไป", label: "V/S", text: "V/S: BT   C, BP   mmHg, PR   /min, RR   /min, SpO2   %" },
-    { id: "pe-thr",    grp: "คอ ปอด", label: "คอแดง", text: "Pharynx: {}", opts: ["not injected", "injected", "injected with exudate"] },
-    { id: "pe-lung",   grp: "คอ ปอด", label: "ปอด", text: "Lungs: {}", opts: ["clear", "crepitation", "wheezing"] },
-    { id: "pe-tm",     grp: "หู", label: "TM ปกติ", text: "{} TM: intact, not injected", opts: ["Rt", "Lt", "Both"] },
-    { id: "pe-tmbulg", grp: "หู", label: "TM bulging", text: "{} TM: bulging, injected", opts: ["Rt", "Lt", "Both"] },
-    { id: "pe-abd",    grp: "ท้อง", label: "ท้องปกติ", text: "Abdomen: soft, not tender, normal bowel sound" },
-    { id: "pe-dehy",   grp: "ท้อง", label: "ขาดน้ำ", text: "Dehydration: {}", opts: ["no", "mild", "moderate"] }
+    { id: "pe-tlb",     grp: "หลัง", label: "tender lower back", text: "tenderness at lower back" },
+    { id: "pe-slrneg",  grp: "หลัง", label: "SLRT -ve both", text: "SLRT -ve both" },
+    { id: "pe-slrpos",  grp: "หลัง", label: "SLRT +ve", text: "SLRT +ve {} leg", opts: SIDES },
+    { id: "pe-slrpm",   grp: "หลัง", label: "SLRT +-", text: "SLRT +- {} leg", opts: SIDES },
+    { id: "pe-noweak",  grp: "ทั่วไป", label: "no weakness", text: "no weakness" },
+    { id: "pe-wound",   grp: "ทั่วไป", label: "good wound", text: "good wound" },
+    { id: "pe-rom",     grp: "ทั่วไป", label: "ROM F/E", text: "F , extend " },
+    { id: "pe-dq",      grp: "ข้อมือ", label: "tender DQ", text: "tenderness at DQ area" },
+    { id: "pe-fink",    grp: "ข้อมือ", label: "Finkelstein +ve", text: "Finkelstein +ve" },
+    { id: "pe-swell",   grp: "เข่า", label: "swelling warmth", text: "mild swelling and warmth, no redness" },
+    { id: "pe-ballot",  grp: "เข่า", label: "ballotment", text: "ballotment {}", opts: ["-ve", "+-", "+ve"] },
+    { id: "pe-foot",    grp: "เท้า ข้อเท้า", label: "tender swelling foot", text: "tenderness and swelling {} foot", opts: SIDES },
+    { id: "pe-ankle",   grp: "เท้า ข้อเท้า", label: "tender swelling ankle", text: "tenderness and swelling {} ankle", opts: SIDES },
+    { id: "pe-noecc",   grp: "เท้า ข้อเท้า", label: "no ecchymosis", text: "no ecchymosis" }
   ],
-  dx: [
-    { id: "dx-cold",   grp: "", label: "Common cold", text: "Common cold" },
-    { id: "dx-phar",   grp: "", label: "Acute pharyngitis", text: "Acute pharyngitis" },
-    { id: "dx-aom",    grp: "", label: "Acute otitis media", text: "{} acute otitis media", opts: ["Rt", "Lt", "Bilateral"] },
-    { id: "dx-awd",    grp: "", label: "Acute watery diarrhea", text: "Acute watery diarrhea" },
-    { id: "dx-age",    grp: "", label: "Acute gastroenteritis", text: "Acute gastroenteritis" }
+  film: [
+    { id: "fi-nofx",    label: "no fracture seen", text: "no fracture seen" },
+    { id: "fi-lord",    label: "loss of lordosis", text: "loss of spinal lordosis" },
+    { id: "fi-spond",   label: "spondylosis LS", text: "spondylosis LS spine" },
+    { id: "fi-oa",      label: "OA knee stage", text: "OA both knees stage {}", opts: ["I", "II", "III", "IV"] },
+    { id: "fi-none",    label: "ไม่ได้ film", text: "-" }
   ],
-  mx: [
-    { id: "mx-med",    grp: "ยา", label: "Medication", text: "Medication: " },
-    { id: "mx-symp",   grp: "ยา", label: "Symptomatic Tx", text: "Symptomatic treatment" },
-    { id: "mx-ors",    grp: "ยา", label: "ORS", text: "ORS, small frequent sips" },
-    { id: "mx-cxr",    grp: "ตรวจเพิ่ม", label: "CXR", text: "CXR" },
-    { id: "mx-xr",     grp: "ตรวจเพิ่ม", label: "X-ray", text: "X-ray: " },
-    { id: "mx-lab",    grp: "ตรวจเพิ่ม", label: "Lab", text: "Lab: " },
-    { id: "mx-fu",     grp: "นัด", label: "F/U", text: "F/U {}", opts: ["1 wk", "2 wk", "1 mo", "PRN"] },
-    { id: "mx-rf",     grp: "คำแนะนำ", label: "Red flags ทั่วไป", safety: true, text: "Advice: return if high fever > 3 days, dyspnea, drowsiness, poor intake" },
-    { id: "mx-rfgi",   grp: "คำแนะนำ", label: "Red flags ท้องเสีย", safety: true, text: "Advice: return if bloody stool, unable to drink, decreased urine, drowsiness" }
+  imp: [
+    { id: "im-strain",  grp: "หลัง", label: "muscle strain LB", text: "muscle strain at lower back" },
+    { id: "im-lbp",     grp: "หลัง", label: "low back pain", text: "low back pain" },
+    { id: "im-hnp",     grp: "หลัง", label: "suspected HNP", text: "suspected HNP" },
+    { id: "im-dq",      grp: "มือ ศอก", label: "De Quervain", text: "De Quervain {} wrist", opts: SIDES },
+    { id: "im-te",      grp: "มือ ศอก", label: "tennis elbow", text: "tennis elbow {}", opts: SIDES },
+    { id: "im-oa",      grp: "เข่า", label: "OA knee", text: "OA {} knee", opts: SIDES3 },
+    { id: "im-acute",   grp: "เข่า", label: "with acute inflammation", text: "with acute inflammation" },
+    { id: "im-sprainf", grp: "เท้า ข้อเท้า", label: "Sprain foot", text: "Sprain of {} foot", opts: SIDES },
+    { id: "im-sprainA", grp: "เท้า ข้อเท้า", label: "Sprain ankle", text: "Sprain of {} ankle", opts: SIDES },
+    { id: "im-postop",  grp: "หลังผ่าตัด", label: "S/P ORIF", text: "S/P ORIF {} ...", opts: SIDES }
+  ],
+  tx: [
+    { id: "tx-med",     label: "Medication", text: "Medication" },
+    { id: "tx-tria",    label: "Inject DQ Triamcinolone", text: "Injection {} DQ with Triamcinolone 10mg 1:1", opts: SIDES },
+    { id: "tx-inj",     label: "Injection อื่น", text: "Injection {} ... with Triamcinolone  mg", opts: SIDES },
+    { id: "tx-pt",      label: "ส่งกายภาพ", text: "ส่งกายภาพบำบัด {} ครั้ง เรื่อง", opts: ["4", "6", "8"] }
+  ],
+  adv: [
+    { id: "ad-rice",    label: "RICE", text: "RICE" },
+    { id: "ad-eb",      label: "พัน EB", text: "พัน EB" },
+    { id: "ad-ex",      label: "exercise", text: "exercise" },
+    { id: "ad-str",     label: "stretching exercise", text: "stretching exercise" },
+    { id: "ad-beh",     label: "ปรับพฤติกรรม", text: "ปรับพฤติกรรม" },
+    { id: "ad-detail",  label: "แนะนำอย่างละเอียด", text: "แนะนำอย่างละเอียด" },
+    { id: "ad-use",     label: "การใช้งาน", text: "การใช้งาน" },
+    { id: "ad-wt",      label: "ลดน้ำหนัก", text: "ลดน้ำหนัก" },
+    { id: "ad-pt",      label: "กายภาพ งอเหยียด สอนแล้ว", text: "กายภาพ งอเหยียด สอนแล้ว" }
+  ],
+  fu: [
+    { id: "fu-when",    label: "F/U ดูอาการ", text: "F/U {} ดูอาการ", opts: ["2 wk", "1 mo", "2 mo", "3 mo", "PRN"] },
+    { id: "fu-film",    label: "+ film", text: "film {} ", opts: SIDES },
+    { id: "fu-rf",      label: "+ advice อาการที่ต้องกลับมา", safety: true, text: "advice อาการที่ต้องกลับมาพบก่อน" }
   ]
 };
 
 const CASES = [
-  { id: "uri", name: "หวัด / คอ", suggest: {
-      hx: ["hx-fever", "hx-uri", "hx-nodysp", "hx-nkda"], pe: ["pe-ga", "pe-v", "pe-thr", "pe-lung"],
-      dx: ["dx-cold", "dx-phar"], mx: ["mx-symp", "mx-fu", "mx-rf"] } },
-  { id: "ear", name: "หู", suggest: {
-      hx: ["hx-ear", "hx-earfl", "hx-fever", "hx-nkda"], pe: ["pe-ga", "pe-v", "pe-tm", "pe-tmbulg"],
-      dx: ["dx-aom"], mx: ["mx-med", "mx-fu", "mx-rf"] } },
-  { id: "gi", name: "ท้องเสีย", suggest: {
-      hx: ["hx-diar", "hx-nv", "hx-nobld", "hx-nkda"], pe: ["pe-ga", "pe-v", "pe-abd", "pe-dehy"],
-      dx: ["dx-awd", "dx-age"], mx: ["mx-ors", "mx-symp", "mx-fu", "mx-rfgi"] } }
+  { id: "lbp", name: "หลัง", suggest: {
+      hx: ["hx-back", "hx-rad", "hx-dur", "hx-onoff"], pe: ["pe-tlb", "pe-slrneg", "pe-slrpos"], film: ["fi-lord", "fi-spond"],
+      imp: ["im-strain", "im-lbp", "im-hnp"], tx: ["tx-med", "tx-pt"], adv: ["ad-str", "ad-beh", "ad-detail"], fu: ["fu-when", "fu-rf"] } },
+  { id: "knee", name: "เข่า OA", suggest: {
+      hx: ["hx-knee", "hx-dur", "hx-walk", "hx-never"], pe: ["pe-swell", "pe-ballot"], film: ["fi-oa"],
+      imp: ["im-oa", "im-acute"], tx: ["tx-med"], adv: ["ad-str", "ad-beh", "ad-detail", "ad-wt"], fu: ["fu-when", "fu-rf"] } },
+  { id: "dq", name: "ข้อมือ DQ", suggest: {
+      hx: ["hx-wrist", "hx-dur"], pe: ["pe-dq", "pe-fink"], film: [],
+      imp: ["im-dq"], tx: ["tx-med", "tx-tria"], adv: ["ad-use"], fu: ["fu-when", "fu-rf"] } },
+  { id: "sprain", name: "เท้า/ข้อเท้าแพลง", suggest: {
+      hx: ["hx-fall"], pe: ["pe-foot", "pe-ankle", "pe-noecc"], film: ["fi-nofx"],
+      imp: ["im-sprainf", "im-sprainA"], tx: ["tx-med"], adv: ["ad-rice", "ad-eb"], fu: ["fu-when", "fu-rf"] } },
+  { id: "postop", name: "หลังผ่าตัด", suggest: {
+      hx: ["hx-postop"], pe: ["pe-noweak", "pe-wound", "pe-rom"], film: [],
+      imp: ["im-postop"], tx: ["tx-med"], adv: ["ad-pt"], fu: ["fu-when", "fu-film", "fu-rf"] } }
 ];
 /* ===================================================================== */
 
-const STATS_KEY = "tpl-stats-v2";
+const STATS_KEY = "tpl-stats-v3";
 const $ = s => document.querySelector(s);
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 let currentCase = null;
-let inserted = [];             // snippet ids inserted this note (for stats only)
-const editors = {};            // section id -> textarea
+let inserted = [];      // snippet ids pressed for this note (stats only)
+const lines = {};       // section id -> textarea in the note
 
 function build() {
   const cbox = $("#cases");
@@ -166,23 +225,16 @@ function build() {
     b.addEventListener("click", () => setCase(currentCase && currentCase.id === c.id ? null : c));
     cbox.appendChild(b);
   }
-  const main = $("#main"), statsEl = $("#stats");
+  const left = $("#left"), paper = $("#paper");
   for (const s of SECTIONS) {
     const sec = document.createElement("section"); sec.className = "sec";
-    const left = document.createElement("div");
-    left.innerHTML = `<h2>${esc(s.th)} <span class="en">${esc(s.en)}</span></h2><div class="pal" data-sec="${s.id}"></div>`;
-    const right = document.createElement("div");
-    right.innerHTML = `<div class="edhead"><span>${esc(s.head || s.th)}</span><button class="small" data-clear="${s.id}">ล้างส่วนนี้</button></div>`;
+    sec.innerHTML = `<h2>${esc(s.th)} <span class="en">${esc(s.en)}</span></h2><div class="pal" data-sec="${s.id}"></div>`;
+    left.appendChild(sec);
     const ta = document.createElement("textarea");
-    ta.autocomplete = "off"; ta.spellcheck = false; ta.placeholder = "จิ้มทางซ้าย หรือพิมพ์เองได้";
-    ta.addEventListener("input", () => { autosize(ta); checkSafety(); });
-    editors[s.id] = ta; right.appendChild(ta);
-    right.querySelector("[data-clear]").addEventListener("click", () => {
-      ta.value = ""; autosize(ta);
-      inserted = inserted.filter(x => !x.startsWith(s.id + "-"));
-      renderPalettes(); checkSafety(); ta.focus();
-    });
-    sec.append(left, right); main.insertBefore(sec, statsEl);
+    ta.rows = 1; ta.autocomplete = "off"; ta.spellcheck = false;
+    ta.placeholder = (s.prefix || "").trim() || s.th;
+    ta.addEventListener("input", () => { grow(ta); checkSafety(); });
+    lines[s.id] = ta; paper.appendChild(ta);
   }
   renderPalettes();
 }
@@ -202,40 +254,41 @@ function renderPalettes() {
         if (grp) { const g = document.createElement("div"); g.className = "grp"; g.textContent = grp; pal.appendChild(g); }
         box = document.createElement("div"); box.className = "chips"; pal.appendChild(box); lastGrp = grp;
       }
-      box.appendChild(chip(s.id, sn, isSug));
+      box.appendChild(chip(s, sn, isSug));
     }
   }
 }
 
-function chip(secId, sn, isSug) {
+function chip(sec, sn, isSug) {
   const el = document.createElement("span");
   el.className = "chip" + (isSug ? " sug" : "") + (inserted.includes(sn.id) ? " used" : "");
   el.title = sn.text;
   const name = document.createElement("button"); name.type = "button"; name.textContent = sn.label; name.className = "name";
   if (sn.opts && sn.opts.length) {
-    name.classList.add("hasopts"); name.tabIndex = -1;
-    el.appendChild(name);
+    name.classList.add("hasopts"); name.tabIndex = -1; el.appendChild(name);
     for (const o of sn.opts) {
       const ob = document.createElement("button"); ob.type = "button"; ob.textContent = o;
-      ob.addEventListener("click", () => insert(secId, sn, sn.text.replace("{}", o), el));
+      ob.addEventListener("click", () => insert(sec, sn, sn.text.replace("{}", o), el));
       el.appendChild(ob);
     }
   } else {
-    name.addEventListener("click", () => insert(secId, sn, sn.text, el));
+    name.addEventListener("click", () => insert(sec, sn, sn.text, el));
     el.appendChild(name);
   }
   return el;
 }
 
-function insert(secId, sn, text, el) {
-  const ta = editors[secId];
+function insert(sec, sn, text, el) {
+  const ta = lines[sec.id];
   const v = ta.value.replace(/\s+$/, "");
-  ta.value = (v ? v + "\n" : "") + text;
-  autosize(ta);
+  ta.value = v ? v + sec.join + text : (sec.prefix || "") + text;
+  grow(ta);
   inserted.push(sn.id); if (el) el.classList.add("used");
   checkSafety();
-  ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length;   // keep typing right after (e.g. "Medication: ")
+  ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length;   // continue typing right after
 }
+
+function grow(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
 
 function setCase(c) {
   currentCase = c;
@@ -243,25 +296,17 @@ function setCase(c) {
   renderPalettes(); checkSafety();
 }
 
-function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(90, ta.scrollHeight + 2) + "px"; }
-
 function hasSafety() {
-  const safetyIds = SNIPPETS.mx.filter(s => s.safety).map(s => s.id);
-  return inserted.some(id => safetyIds.includes(id)) || /advice|red flag/i.test(editors.mx.value);
+  const ids = Object.values(SNIPPETS).flat().filter(s => s.safety).map(s => s.id);
+  return inserted.some(id => ids.includes(id)) || /อาการที่ต้องกลับมา|red flag/i.test(composeNote());
 }
 function checkSafety() {
-  const anyText = SECTIONS.some(s => editors[s.id].value.trim());
-  $("#safetyWarn").classList.toggle("show", anyText && !!currentCase && !hasSafety());
+  const fu = lines.fu.value.trim();
+  $("#safetyWarn").classList.toggle("show", !!fu && !hasSafety());
 }
 
 function composeNote() {
-  const out = [];
-  for (const s of SECTIONS) {
-    const v = editors[s.id].value.replace(/\s+$/, "");
-    if (!v) continue;
-    out.push(s.head ? s.head + "\n" + v : v);
-  }
-  return out.join("\n\n");
+  return SECTIONS.map(s => lines[s.id].value.replace(/\s+$/, "")).filter(v => v.trim()).join("\n");
 }
 
 /* ---------- copy ---------- */
@@ -283,37 +328,31 @@ $("#btnCopy").addEventListener("click", async () => {
   else toast("Copy ไม่สำเร็จ ลองเลือกข้อความแล้วกด Ctrl+C");
 });
 function clearAll() {
-  for (const s of SECTIONS) { editors[s.id].value = ""; autosize(editors[s.id]); }
+  for (const s of SECTIONS) { lines[s.id].value = ""; grow(lines[s.id]); }
   inserted = []; renderPalettes(); checkSafety();
 }
-$("#btnClearAll").addEventListener("click", () => { clearAll(); setCase(null); window.scrollTo(0, 0); });
+$("#btnClearAll").addEventListener("click", () => { clearAll(); setCase(null); });
 
-/* ---------- stats: month, case, snippet ids, safety yes/no. Never the typed text. ---------- */
+/* ---------- stats: month, case, button ids, safety yes/no. Never the note text. ---------- */
 function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || []; } catch (e) { return []; } }
 function saveStats(a) { try { localStorage.setItem(STATS_KEY, JSON.stringify(a.slice(-5000))); } catch (e) {} }
 function logUse() {
-  const d = new Date();
-  const a = loadStats();
-  a.push({
-    mo: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"),
-    k: currentCase ? currentCase.id : null,
-    s: [...new Set(inserted)],
-    safe: hasSafety()
-  });
+  const d = new Date(), a = loadStats();
+  a.push({ mo: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), k: currentCase ? currentCase.id : null, s: [...new Set(inserted)], safe: hasSafety() });
   saveStats(a);
 }
-function labelOf(id) { for (const k in SNIPPETS) { const f = SNIPPETS[k].find(x => x.id === id); if (f) return f.label + " (" + k.toUpperCase() + ")"; } return id; }
+function labelOf(id) { for (const k in SNIPPETS) { const f = SNIPPETS[k].find(x => x.id === id); if (f) return f.label + " (" + k + ")"; } return id; }
 function renderStats() {
   const a = loadStats(), body = $("#statsBody");
   if (!a.length) { body.innerHTML = '<p class="note">ยังไม่มีข้อมูล จะเริ่มนับเมื่อกด Copy</p>'; return; }
   const byCase = {}, bySn = {}; let safe = 0;
   for (const r of a) { const k = r.k || "(ไม่ได้เลือกเคส)"; byCase[k] = (byCase[k] || 0) + 1; for (const id of r.s) bySn[id] = (bySn[id] || 0) + 1; if (r.safe) safe++; }
   const caseName = id => (CASES.find(c => c.id === id) || { name: id }).name;
-  let h = `<p>โน้ตทั้งหมด ${a.length} ครั้ง · มีคำแนะนำความปลอดภัย ${safe} ครั้ง (${Math.round(100 * safe / a.length)}%)</p>`;
+  let h = `<p>โน้ตทั้งหมด ${a.length} ครั้ง · มีคำแนะนำอาการที่ต้องกลับมา ${safe} ครั้ง (${Math.round(100 * safe / a.length)}%)</p>`;
   h += "<table><tr><th>เคส</th><th>ครั้ง</th><th style='width:40%'></th></tr>";
   for (const [k, n] of Object.entries(byCase).sort((p, q) => q[1] - p[1]))
     h += `<tr><td>${esc(caseName(k))}</td><td>${n}</td><td><div class="bar" style="width:${Math.round(100 * n / a.length)}%"></div></td></tr>`;
-  h += "</table><table><tr><th>ชิ้นข้อความ</th><th>ครั้ง</th><th style='width:40%'></th></tr>";
+  h += "</table><table><tr><th>ปุ่ม</th><th>ครั้ง</th><th style='width:40%'></th></tr>";
   for (const [id, n] of Object.entries(bySn).sort((p, q) => q[1] - p[1]))
     h += `<tr><td>${esc(labelOf(id))}</td><td>${n}</td><td><div class="bar" style="width:${Math.round(100 * n / a.length)}%"></div></td></tr>`;
   body.innerHTML = h + "</table>";
@@ -325,7 +364,7 @@ $("#btnExport").addEventListener("click", () => {
 });
 $("#btnResetStats").addEventListener("click", () => { localStorage.removeItem(STATS_KEY); renderStats(); toast("ล้างสถิติแล้ว"); });
 
-/* wipe typed text when leaving / restoring the page */
+/* wipe the note when leaving / restoring the page */
 window.addEventListener("pagehide", clearAll);
 window.addEventListener("pageshow", e => { if (e.persisted) clearAll(); });
 
