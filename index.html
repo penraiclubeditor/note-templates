@@ -36,7 +36,7 @@
   .chip.used { background:#eef4ff; }
   .chip .name.hasopts { cursor:default; color:var(--muted); }
   .chip .name.hasopts:hover { background:transparent; }
-  #right { position:sticky; top:62px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; max-height:calc(100vh - 74px); display:flex; flex-direction:column; }
+  #right { position:sticky; top:62px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; max-height:calc(100vh - 74px); overflow:auto; display:flex; flex-direction:column; }
   @media (max-width:1000px) { #right { position:static; max-height:none; } }
   .edhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:13px; color:var(--muted); }
   #paper { flex:1; overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; padding:6px 4px; min-height:260px; }
@@ -55,6 +55,14 @@
   td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; }
   .bar { height:8px; background:var(--accent); border-radius:4px; }
   footer { text-align:center; padding:8px 12px 24px; }
+  #cert { margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; }
+  #cert h3 { margin:0 0 6px; font-size:14px; }
+  #cert .crow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; font-size:14px; }
+  #cert .crow > .lbl { min-width:118px; color:var(--muted); font-size:13px; }
+  #cert input[type=date], #cert input[type=number] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; }
+  #cert input[type=number] { width:64px; }
+  #cert .opt.on, #cert .tog.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #certText { width:100%; min-height:52px; resize:vertical; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
   #modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:20; }
   #modal.open { display:flex; }
   #modal .box { background:#fff; border-radius:12px; padding:16px; width:min(720px, 94vw); max-height:88vh; display:flex; flex-direction:column; gap:10px; }
@@ -82,6 +90,23 @@
       <button id="btnSave">Save เก็บไว้พัฒนาแม่แบบ</button>
       <span class="spacer"></span>
       <button id="btnSaveSetup" class="small" title="ตั้งค่าที่เก็บ (Google Sheet)">⚙</button>
+    </div>
+    <div id="cert">
+      <h3>ใบรับรองแพทย์</h3>
+      <div class="crow"><span class="lbl">มาตรวจรักษาจริง</span><span class="note">ใส่ทุกราย</span></div>
+      <div class="crow"><span class="lbl">ส่งทำกายภาพบำบัด</span>
+        <button class="small tog" id="ptOff">ไม่มี</button>
+        <span id="ptOpts"></span>
+        <input type="number" id="ptN" min="1" max="30" placeholder="ครั้ง" autocomplete="off"> ครั้ง
+      </div>
+      <div class="crow"><span class="lbl">พักรักษาตัว</span>
+        <button class="small tog" id="restOff">ไม่ลา</button>
+        <span id="restOpts"></span>
+        <input type="number" id="restN" min="1" max="90" placeholder="วัน" autocomplete="off"> วัน
+      </div>
+      <div class="crow"><span class="lbl">เริ่มพักวันที่</span><input type="date" id="restFrom"><button class="small" id="restToday">วันนี้</button><button class="small" id="restTomorrow">พรุ่งนี้</button></div>
+      <textarea id="certText" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row"><button id="btnCertCopy" class="primary">Copy ใบรับรองแพทย์</button><span class="note">แก้ข้อความในกล่องได้ก่อน copy</span></div>
     </div>
   </div>
   <section id="stats">
@@ -340,7 +365,7 @@ function clearAll() {
   for (const s of SECTIONS) { lines[s.id].value = ""; grow(lines[s.id]); }
   inserted = []; renderPalettes(); checkSafety();
 }
-$("#btnClearAll").addEventListener("click", () => { clearAll(); setCase(null); });
+$("#btnClearAll").addEventListener("click", () => { clearAll(); setCase(null); certReset(); });
 
 /* ---------- Save: send the note to Owner's own Google Sheet (Apps Script web app).
    The web app address is kept only in this browser (localStorage), never in this public page. ---------- */
@@ -389,6 +414,55 @@ function openSaveConfirm() {
 $("#btnSave").addEventListener("click", openSaveConfirm);
 $("#btnSaveSetup").addEventListener("click", () => openSetup(false));
 
+/* ---------- medical certificate ---------- */
+const TH_MON = ["มค", "กพ", "มีค", "เมย", "พค", "มิย", "กค", "สค", "กย", "ตค", "พย", "ธค"];
+const PT_CHOICES = [2, 4, 6, 8, 10];
+const REST_CHOICES = [1, 2, 3, 5, 7];
+const cert = { pt: 0, rest: 0, from: null };
+function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function parseYmd(v) { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); }
+function thDate(d, withYear) { return d.getDate() + TH_MON[d.getMonth()] + (withYear ? " " + (d.getFullYear() + 543) : ""); }
+function certCompose() {
+  let l1 = "มาตรวจรักษาจริง";
+  if (cert.pt > 0) l1 += " + ส่งทำกายภาพบำบัด " + cert.pt + " ครั้ง";
+  const out = [l1];
+  if (cert.rest > 0 && cert.from) {
+    const a = cert.from, b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + cert.rest - 1);
+    if (cert.rest === 1) out.push("พักรักษาตัว วันที่ " + thDate(a, true));
+    else if (a.getFullYear() === b.getFullYear()) out.push("พักรักษาตัว วันที่ " + thDate(a, false) + " - " + thDate(b, true));
+    else out.push("พักรักษาตัว วันที่ " + thDate(a, true) + " - " + thDate(b, true));
+  }
+  return out.join("\n");
+}
+function certRender() {
+  document.querySelectorAll("#ptOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.pt));
+  document.querySelectorAll("#restOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.rest));
+  $("#ptOff").classList.toggle("on", !cert.pt); $("#restOff").classList.toggle("on", !cert.rest);
+  $("#ptN").value = cert.pt && !PT_CHOICES.includes(cert.pt) ? cert.pt : "";
+  $("#restN").value = cert.rest && !REST_CHOICES.includes(cert.rest) ? cert.rest : "";
+  $("#restFrom").value = cert.from ? ymd(cert.from) : "";
+  $("#certText").value = certCompose();
+}
+function certReset() { cert.pt = 0; cert.rest = 0; cert.from = new Date(); certRender(); }
+function certBuild() {
+  for (const n of PT_CHOICES) { const b = document.createElement("button"); b.className = "small opt"; b.dataset.n = n; b.textContent = n; b.onclick = () => { cert.pt = n; certRender(); }; $("#ptOpts").appendChild(b); }
+  for (const n of REST_CHOICES) { const b = document.createElement("button"); b.className = "small opt"; b.dataset.n = n; b.textContent = n; b.onclick = () => { cert.rest = n; certRender(); }; $("#restOpts").appendChild(b); }
+  $("#ptOff").onclick = () => { cert.pt = 0; certRender(); };
+  $("#restOff").onclick = () => { cert.rest = 0; certRender(); };
+  $("#ptN").oninput = e => { cert.pt = Math.max(0, parseInt(e.target.value) || 0); $("#certText").value = certCompose(); certMark(); };
+  $("#restN").oninput = e => { cert.rest = Math.max(0, parseInt(e.target.value) || 0); $("#certText").value = certCompose(); certMark(); };
+  $("#restFrom").onchange = e => { if (e.target.value) { cert.from = parseYmd(e.target.value); certRender(); } };
+  $("#restToday").onclick = () => { cert.from = new Date(); certRender(); };
+  $("#restTomorrow").onclick = () => { const d = new Date(); cert.from = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); certRender(); };
+  $("#btnCertCopy").onclick = async () => { const t = $("#certText").value.replace(/\s+$/, ""); toast((await copyText(t)) ? "Copy ใบรับรองแพทย์แล้ว" : "Copy ไม่สำเร็จ"); };
+  certReset();
+}
+function certMark() {
+  document.querySelectorAll("#ptOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.pt));
+  document.querySelectorAll("#restOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.rest));
+  $("#ptOff").classList.toggle("on", !cert.pt); $("#restOff").classList.toggle("on", !cert.rest);
+}
+
 /* ---------- stats: month, case, button ids, safety yes/no. Never the note text. ---------- */
 function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || []; } catch (e) { return []; } }
 function saveStats(a) { try { localStorage.setItem(STATS_KEY, JSON.stringify(a.slice(-5000))); } catch (e) {} }
@@ -421,10 +495,11 @@ $("#btnExport").addEventListener("click", () => {
 $("#btnResetStats").addEventListener("click", () => { localStorage.removeItem(STATS_KEY); renderStats(); toast("ล้างสถิติแล้ว"); });
 
 /* wipe the note when leaving / restoring the page */
-window.addEventListener("pagehide", () => { clearAll(); closeModal(); });
+window.addEventListener("pagehide", () => { clearAll(); closeModal(); certReset(); });
 window.addEventListener("pageshow", e => { if (e.persisted) clearAll(); });
 
 build();
+certBuild();
 </script>
 </body>
 </html>
