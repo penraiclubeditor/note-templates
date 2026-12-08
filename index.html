@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>แม่แบบบันทึก</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#dde1e6; --text:#1d2329; --muted:#6b7480; --accent:#1f6feb; --sug:#d97706; --ok:#1a7f37; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Sarabun","Tahoma","Segoe UI",sans-serif; font-size:15px; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:17px; margin:0 10px 0 0; }
+  button { font:inherit; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer; color:var(--text); }
+  button:hover { border-color:#b8c0ca; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; padding:8px 20px; }
+  button.small { padding:3px 9px; font-size:13px; }
+  .spacer { flex:1; }
+  .cases { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .cases .lbl { color:var(--muted); font-size:13px; margin-right:2px; }
+  .case.on { background:#fff4e5; border-color:var(--sug); color:#8a4b00; font-weight:600; }
+  main { padding:12px; display:flex; flex-direction:column; gap:12px; max-width:1500px; margin:0 auto; }
+  .sec { display:grid; grid-template-columns: 1fr 1fr; gap:12px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  @media (max-width:1000px) { .sec { grid-template-columns:1fr; } }
+  .sec h2 { margin:0 0 8px; font-size:15px; display:flex; gap:8px; align-items:center; }
+  .sec h2 .en { color:var(--muted); font-weight:400; font-size:13px; }
+  .grp { font-size:12px; color:var(--muted); margin:8px 0 4px; }
+  .chips { display:flex; flex-wrap:wrap; gap:6px; }
+  .chip { display:inline-flex; align-items:stretch; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--card); }
+  .chip > button { border:0; border-radius:0; padding:4px 10px; font-size:14px; background:transparent; }
+  .chip > button + button { border-left:1px solid var(--line); color:var(--accent); font-weight:600; padding:4px 8px; }
+  .chip > button:hover { background:#eef4ff; }
+  .chip.sug { border-color:var(--sug); box-shadow:0 0 0 1px var(--sug) inset; }
+  .chip.sug > button:first-child::before { content:"★ "; color:var(--sug); }
+  .chip.used { background:#eef4ff; }
+  .chip .name.hasopts { cursor:default; color:var(--muted); }
+  .chip .name.hasopts:hover { background:transparent; }
+  textarea { width:100%; min-height:90px; resize:vertical; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:8px 10px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
+  textarea:focus { outline:2px solid #b6d0ff; background:#fff; }
+  .edhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:4px; font-size:13px; color:var(--muted); }
+  .note { font-size:13px; color:var(--muted); }
+  .warnline { font-size:13px; color:#8a4b00; background:#fff4e5; border-radius:8px; padding:6px 10px; display:none; }
+  .warnline.show { display:block; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1d2329; color:#fff; padding:10px 18px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:10; }
+  #toast.show { opacity:1; }
+  #stats { display:none; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #stats.open { display:block; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin-bottom:12px; }
+  td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; }
+  .bar { height:8px; background:var(--accent); border-radius:4px; }
+  footer { text-align:center; padding:8px 12px 24px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>แม่แบบบันทึก</h1>
+  <div class="cases" id="cases"><span class="lbl">เคส:</span></div>
+  <div class="spacer"></div>
+  <button id="btnClearAll" class="small">ล้างทั้งหมด</button>
+  <button id="btnStats" class="small">สถิติ</button>
+  <button id="btnCopy" class="primary">Copy ทั้งหมด</button>
+</header>
+
+<main id="main">
+  <div class="warnline" id="safetyWarn">ยังไม่มีคำแนะนำอาการที่ต้องกลับมา (red flags) ในส่วนการรักษา</div>
+  <!-- sections are built here -->
+  <section id="stats">
+    <h2 style="margin-top:0;font-size:15px">สถิติการใช้ (เก็บเฉพาะในเบราว์เซอร์เครื่องนี้)</h2>
+    <p class="note">เก็บแค่: เดือน, เคสที่เลือก, ชิ้นข้อความที่จิ้มใส่ และมีคำแนะนำความปลอดภัยหรือไม่ ไม่เก็บข้อความในกล่องที่พิมพ์หรือแก้เอง</p>
+    <div id="statsBody"></div>
+    <button id="btnExport" class="small">ดาวน์โหลดสถิติ (ไฟล์)</button>
+    <button id="btnResetStats" class="small">ล้างสถิติเครื่องนี้</button>
+  </section>
+</main>
+<footer class="note">ห้ามพิมพ์ชื่อ HN เลขบัตร หรือข้อมูลที่ระบุตัวคนไข้ในหน้านี้ ข้อความในกล่องไม่ถูกบันทึกและถูกล้างเมื่อปิดหน้า</footer>
+<div id="toast"></div>
+
+<script>
+/* =====================================================================
+   ข้อมูลแม่แบบ (แก้ / เพิ่มได้ตรงนี้)  — ทั้งหมดเป็นตัวอย่าง รอแทนด้วยของโอม
+
+   SECTIONS : ส่วนของโน้ต เรียงตามลำดับที่จะ copy
+              head = หัวข้อที่พิมพ์ลงโน้ต (เว้นว่างได้)
+   SNIPPETS : ชิ้นข้อความที่จิ้มใส่ในแต่ละส่วน
+              id    = รหัสสั้น ไม่ซ้ำ (ใช้นับสถิติ)
+              label = ชื่อบนปุ่ม,  grp = กลุ่มย่อย
+              text  = ข้อความที่จะใส่  ถ้ามี {} ให้ใส่ opts
+              opts  = ตัวเลือกที่จะแทน {} เช่น ข้าง Rt / Lt
+              safety= true ถ้าเป็นคำแนะนำความปลอดภัย
+   CASES    : เคสที่ใช้บ่อย  suggest = ชิ้นที่แนะนำในแต่ละส่วน (ขึ้นดาว ★)
+   ===================================================================== */
+const SECTIONS = [
+  { id: "hx", th: "ประวัติ",       en: "History",        head: "Hx:" },
+  { id: "pe", th: "ตรวจร่างกาย",  en: "Physical exam",  head: "PE:" },
+  { id: "dx", th: "วินิจฉัย",      en: "Diagnosis",      head: "Dx:" },
+  { id: "mx", th: "การรักษา",     en: "Management",     head: "Mx:" }
+];
+
+const SNIPPETS = {
+  hx: [
+    { id: "hx-fever",  grp: "อาการทั่วไป", label: "ไข้", text: "Fever {} days PTA", opts: ["1", "2", "3", "5", "7"] },
+    { id: "hx-uri",    grp: "อาการทั่วไป", label: "ไอ น้ำมูก เจ็บคอ", text: "Cough, rhinorrhea, sore throat" },
+    { id: "hx-nodysp", grp: "อาการทั่วไป", label: "ไม่หอบ", text: "No dyspnea, no chest pain" },
+    { id: "hx-ear",    grp: "หู", label: "ปวดหู", text: "{} ear pain", opts: ["Rt", "Lt", "Both"] },
+    { id: "hx-earfl",  grp: "หู", label: "หูน้ำไหล", text: "{} ear discharge", opts: ["Rt", "Lt", "Both"] },
+    { id: "hx-diar",   grp: "ท้อง", label: "ถ่ายเหลว", text: "Watery diarrhea {} times/day", opts: ["3", "5", "10"] },
+    { id: "hx-nv",     grp: "ท้อง", label: "คลื่นไส้ อาเจียน", text: "Nausea, vomiting" },
+    { id: "hx-nobld",  grp: "ท้อง", label: "ไม่มีมูกเลือด", text: "No mucous bloody stool" },
+    { id: "hx-nkda",   grp: "ทุกเคส", label: "NKDA", text: "NKDA" },
+    { id: "hx-ud",     grp: "ทุกเคส", label: "ไม่มีโรคประจำตัว", text: "No underlying disease" }
+  ],
+  pe: [
+    { id: "pe-ga",     grp: "ทั่วไป", label: "GA ดี", text: "GA: good consciousness, not pale, no jaundice" },
+    { id: "pe-v",      grp: "ทั่วไป", label: "V/S", text: "V/S: BT   C, BP   mmHg, PR   /min, RR   /min, SpO2   %" },
+    { id: "pe-thr",    grp: "คอ ปอด", label: "คอแดง", text: "Pharynx: {}", opts: ["not injected", "injected", "injected with exudate"] },
+    { id: "pe-lung",   grp: "คอ ปอด", label: "ปอด", text: "Lungs: {}", opts: ["clear", "crepitation", "wheezing"] },
+    { id: "pe-tm",     grp: "หู", label: "TM ปกติ", text: "{} TM: intact, not injected", opts: ["Rt", "Lt", "Both"] },
+    { id: "pe-tmbulg", grp: "หู", label: "TM bulging", text: "{} TM: bulging, injected", opts: ["Rt", "Lt", "Both"] },
+    { id: "pe-abd",    grp: "ท้อง", label: "ท้องปกติ", text: "Abdomen: soft, not tender, normal bowel sound" },
+    { id: "pe-dehy",   grp: "ท้อง", label: "ขาดน้ำ", text: "Dehydration: {}", opts: ["no", "mild", "moderate"] }
+  ],
+  dx: [
+    { id: "dx-cold",   grp: "", label: "Common cold", text: "Common cold" },
+    { id: "dx-phar",   grp: "", label: "Acute pharyngitis", text: "Acute pharyngitis" },
+    { id: "dx-aom",    grp: "", label: "Acute otitis media", text: "{} acute otitis media", opts: ["Rt", "Lt", "Bilateral"] },
+    { id: "dx-awd",    grp: "", label: "Acute watery diarrhea", text: "Acute watery diarrhea" },
+    { id: "dx-age",    grp: "", label: "Acute gastroenteritis", text: "Acute gastroenteritis" }
+  ],
+  mx: [
+    { id: "mx-med",    grp: "ยา", label: "Medication", text: "Medication: " },
+    { id: "mx-symp",   grp: "ยา", label: "Symptomatic Tx", text: "Symptomatic treatment" },
+    { id: "mx-ors",    grp: "ยา", label: "ORS", text: "ORS, small frequent sips" },
+    { id: "mx-cxr",    grp: "ตรวจเพิ่ม", label: "CXR", text: "CXR" },
+    { id: "mx-xr",     grp: "ตรวจเพิ่ม", label: "X-ray", text: "X-ray: " },
+    { id: "mx-lab",    grp: "ตรวจเพิ่ม", label: "Lab", text: "Lab: " },
+    { id: "mx-fu",     grp: "นัด", label: "F/U", text: "F/U {}", opts: ["1 wk", "2 wk", "1 mo", "PRN"] },
+    { id: "mx-rf",     grp: "คำแนะนำ", label: "Red flags ทั่วไป", safety: true, text: "Advice: return if high fever > 3 days, dyspnea, drowsiness, poor intake" },
+    { id: "mx-rfgi",   grp: "คำแนะนำ", label: "Red flags ท้องเสีย", safety: true, text: "Advice: return if bloody stool, unable to drink, decreased urine, drowsiness" }
+  ]
+};
+
+const CASES = [
+  { id: "uri", name: "หวัด / คอ", suggest: {
+      hx: ["hx-fever", "hx-uri", "hx-nodysp", "hx-nkda"], pe: ["pe-ga", "pe-v", "pe-thr", "pe-lung"],
+      dx: ["dx-cold", "dx-phar"], mx: ["mx-symp", "mx-fu", "mx-rf"] } },
+  { id: "ear", name: "หู", suggest: {
+      hx: ["hx-ear", "hx-earfl", "hx-fever", "hx-nkda"], pe: ["pe-ga", "pe-v", "pe-tm", "pe-tmbulg"],
+      dx: ["dx-aom"], mx: ["mx-med", "mx-fu", "mx-rf"] } },
+  { id: "gi", name: "ท้องเสีย", suggest: {
+      hx: ["hx-diar", "hx-nv", "hx-nobld", "hx-nkda"], pe: ["pe-ga", "pe-v", "pe-abd", "pe-dehy"],
+      dx: ["dx-awd", "dx-age"], mx: ["mx-ors", "mx-symp", "mx-fu", "mx-rfgi"] } }
+];
+/* ===================================================================== */
+
+const STATS_KEY = "tpl-stats-v2";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let currentCase = null;
+let inserted = [];             // snippet ids inserted this note (for stats only)
+const editors = {};            // section id -> textarea
+
+function build() {
+  const cbox = $("#cases");
+  for (const c of CASES) {
+    const b = document.createElement("button"); b.className = "small case"; b.textContent = c.name; b.dataset.id = c.id;
+    b.addEventListener("click", () => setCase(currentCase && currentCase.id === c.id ? null : c));
+    cbox.appendChild(b);
+  }
+  const main = $("#main"), statsEl = $("#stats");
+  for (const s of SECTIONS) {
+    const sec = document.createElement("section"); sec.className = "sec";
+    const left = document.createElement("div");
+    left.innerHTML = `<h2>${esc(s.th)} <span class="en">${esc(s.en)}</span></h2><div class="pal" data-sec="${s.id}"></div>`;
+    const right = document.createElement("div");
+    right.innerHTML = `<div class="edhead"><span>${esc(s.head || s.th)}</span><button class="small" data-clear="${s.id}">ล้างส่วนนี้</button></div>`;
+    const ta = document.createElement("textarea");
+    ta.autocomplete = "off"; ta.spellcheck = false; ta.placeholder = "จิ้มทางซ้าย หรือพิมพ์เองได้";
+    ta.addEventListener("input", () => { autosize(ta); checkSafety(); });
+    editors[s.id] = ta; right.appendChild(ta);
+    right.querySelector("[data-clear]").addEventListener("click", () => {
+      ta.value = ""; autosize(ta);
+      inserted = inserted.filter(x => !x.startsWith(s.id + "-"));
+      renderPalettes(); checkSafety(); ta.focus();
+    });
+    sec.append(left, right); main.insertBefore(sec, statsEl);
+  }
+  renderPalettes();
+}
+
+function renderPalettes() {
+  const sug = currentCase ? currentCase.suggest : {};
+  for (const s of SECTIONS) {
+    const pal = document.querySelector(`.pal[data-sec="${s.id}"]`); pal.innerHTML = "";
+    const list = SNIPPETS[s.id] || [];
+    const sugIds = sug[s.id] || [];
+    const ordered = [...list].sort((a, b) => (sugIds.includes(b.id) - sugIds.includes(a.id)));
+    let lastGrp = null, box = null;
+    for (const sn of ordered) {
+      const isSug = sugIds.includes(sn.id);
+      const grp = isSug ? "แนะนำสำหรับเคสนี้" : (sn.grp || "");
+      if (grp !== lastGrp || !box) {
+        if (grp) { const g = document.createElement("div"); g.className = "grp"; g.textContent = grp; pal.appendChild(g); }
+        box = document.createElement("div"); box.className = "chips"; pal.appendChild(box); lastGrp = grp;
+      }
+      box.appendChild(chip(s.id, sn, isSug));
+    }
+  }
+}
+
+function chip(secId, sn, isSug) {
+  const el = document.createElement("span");
+  el.className = "chip" + (isSug ? " sug" : "") + (inserted.includes(sn.id) ? " used" : "");
+  el.title = sn.text;
+  const name = document.createElement("button"); name.type = "button"; name.textContent = sn.label; name.className = "name";
+  if (sn.opts && sn.opts.length) {
+    name.classList.add("hasopts"); name.tabIndex = -1;
+    el.appendChild(name);
+    for (const o of sn.opts) {
+      const ob = document.createElement("button"); ob.type = "button"; ob.textContent = o;
+      ob.addEventListener("click", () => insert(secId, sn, sn.text.replace("{}", o), el));
+      el.appendChild(ob);
+    }
+  } else {
+    name.addEventListener("click", () => insert(secId, sn, sn.text, el));
+    el.appendChild(name);
+  }
+  return el;
+}
+
+function insert(secId, sn, text, el) {
+  const ta = editors[secId];
+  const v = ta.value.replace(/\s+$/, "");
+  ta.value = (v ? v + "\n" : "") + text;
+  autosize(ta);
+  inserted.push(sn.id); if (el) el.classList.add("used");
+  checkSafety();
+  ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length;   // keep typing right after (e.g. "Medication: ")
+}
+
+function setCase(c) {
+  currentCase = c;
+  document.querySelectorAll(".case").forEach(b => b.classList.toggle("on", !!c && b.dataset.id === c.id));
+  renderPalettes(); checkSafety();
+}
+
+function autosize(ta) { ta.style.height = "auto"; ta.style.height = Math.max(90, ta.scrollHeight + 2) + "px"; }
+
+function hasSafety() {
+  const safetyIds = SNIPPETS.mx.filter(s => s.safety).map(s => s.id);
+  return inserted.some(id => safetyIds.includes(id)) || /advice|red flag/i.test(editors.mx.value);
+}
+function checkSafety() {
+  const anyText = SECTIONS.some(s => editors[s.id].value.trim());
+  $("#safetyWarn").classList.toggle("show", anyText && !!currentCase && !hasSafety());
+}
+
+function composeNote() {
+  const out = [];
+  for (const s of SECTIONS) {
+    const v = editors[s.id].value.replace(/\s+$/, "");
+    if (!v) continue;
+    out.push(s.head ? s.head + "\n" + v : v);
+  }
+  return out.join("\n\n");
+}
+
+/* ---------- copy ---------- */
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove(); return ok;
+  }
+}
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1700); }
+
+$("#btnCopy").addEventListener("click", async () => {
+  const note = composeNote();
+  if (!note) return toast("ยังไม่มีข้อความ");
+  if (await copyText(note)) { logUse(); toast("Copy แล้ว วางในระบบได้เลย"); }
+  else toast("Copy ไม่สำเร็จ ลองเลือกข้อความแล้วกด Ctrl+C");
+});
+function clearAll() {
+  for (const s of SECTIONS) { editors[s.id].value = ""; autosize(editors[s.id]); }
+  inserted = []; renderPalettes(); checkSafety();
+}
+$("#btnClearAll").addEventListener("click", () => { clearAll(); setCase(null); window.scrollTo(0, 0); });
+
+/* ---------- stats: month, case, snippet ids, safety yes/no. Never the typed text. ---------- */
+function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || []; } catch (e) { return []; } }
+function saveStats(a) { try { localStorage.setItem(STATS_KEY, JSON.stringify(a.slice(-5000))); } catch (e) {} }
+function logUse() {
+  const d = new Date();
+  const a = loadStats();
+  a.push({
+    mo: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"),
+    k: currentCase ? currentCase.id : null,
+    s: [...new Set(inserted)],
+    safe: hasSafety()
+  });
+  saveStats(a);
+}
+function labelOf(id) { for (const k in SNIPPETS) { const f = SNIPPETS[k].find(x => x.id === id); if (f) return f.label + " (" + k.toUpperCase() + ")"; } return id; }
+function renderStats() {
+  const a = loadStats(), body = $("#statsBody");
+  if (!a.length) { body.innerHTML = '<p class="note">ยังไม่มีข้อมูล จะเริ่มนับเมื่อกด Copy</p>'; return; }
+  const byCase = {}, bySn = {}; let safe = 0;
+  for (const r of a) { const k = r.k || "(ไม่ได้เลือกเคส)"; byCase[k] = (byCase[k] || 0) + 1; for (const id of r.s) bySn[id] = (bySn[id] || 0) + 1; if (r.safe) safe++; }
+  const caseName = id => (CASES.find(c => c.id === id) || { name: id }).name;
+  let h = `<p>โน้ตทั้งหมด ${a.length} ครั้ง · มีคำแนะนำความปลอดภัย ${safe} ครั้ง (${Math.round(100 * safe / a.length)}%)</p>`;
+  h += "<table><tr><th>เคส</th><th>ครั้ง</th><th style='width:40%'></th></tr>";
+  for (const [k, n] of Object.entries(byCase).sort((p, q) => q[1] - p[1]))
+    h += `<tr><td>${esc(caseName(k))}</td><td>${n}</td><td><div class="bar" style="width:${Math.round(100 * n / a.length)}%"></div></td></tr>`;
+  h += "</table><table><tr><th>ชิ้นข้อความ</th><th>ครั้ง</th><th style='width:40%'></th></tr>";
+  for (const [id, n] of Object.entries(bySn).sort((p, q) => q[1] - p[1]))
+    h += `<tr><td>${esc(labelOf(id))}</td><td>${n}</td><td><div class="bar" style="width:${Math.round(100 * n / a.length)}%"></div></td></tr>`;
+  body.innerHTML = h + "</table>";
+}
+$("#btnStats").addEventListener("click", () => { const s = $("#stats"); s.classList.toggle("open"); if (s.classList.contains("open")) { renderStats(); s.scrollIntoView({ behavior: "smooth" }); } });
+$("#btnExport").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(loadStats(), null, 1)], { type: "application/json" });
+  const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = "template-stats.json"; l.click();
+});
+$("#btnResetStats").addEventListener("click", () => { localStorage.removeItem(STATS_KEY); renderStats(); toast("ล้างสถิติแล้ว"); });
+
+/* wipe typed text when leaving / restoring the page */
+window.addEventListener("pagehide", clearAll);
+window.addEventListener("pageshow", e => { if (e.persisted) clearAll(); });
+
+build();
+</script>
+</body>
+</html>
