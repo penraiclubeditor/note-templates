@@ -85,6 +85,7 @@
   <div class="spacer"></div>
   <a href="clip.html" target="_blank" rel="noopener" class="cliplink">ฝากข้ามเครื่อง ↗</a>
   <button id="btnLockSetup" class="small">🔒 ตั้งรหัส</button>
+  <button id="btnLogout" class="small" style="display:none;border-color:#c62828;color:#c62828">ออกจากระบบ</button>
   <button id="btnStats" class="small">สถิติ</button>
 </header>
 
@@ -135,7 +136,7 @@
 <div id="toast"></div>
 <div id="lock"><form class="box" id="lockForm" autocomplete="off">
   <h2 style="margin:0">Medical Record</h2>
-  <div class="note">ใส่รหัสเพื่อเปิดใช้ (ครั้งเดียวต่อเครื่อง)</div>
+  <div class="note">ใส่รหัสเพื่อเปิดใช้</div>
   <input type="password" id="lockPw" autocomplete="current-password" placeholder="รหัส">
   <button class="primary" type="submit">เปิด</button>
   <div class="note" id="lockMsg"></div>
@@ -540,18 +541,40 @@ async function pwHash(pw, saltB64) {
   const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
   return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 300000 }, key, 256));
 }
-function lockInit() {
-  if (LOCK_CODE) $("#btnLockSetup").style.display = "none";
-  if (!LOCK_CODE || localStorage.getItem(LOCK_KEY) === LOCK_CODE) return;
+// unlock lasts only for this tab: closing the tab/browser, pressing ออกจากระบบ, or 15 min idle locks again
+const IDLE_MS = 15 * 60 * 1000;
+let idleTimer = null;
+try { localStorage.removeItem(LOCK_KEY); } catch (e) {}   // forget old per-device unlock
+function isUnlocked() { try { return sessionStorage.getItem(LOCK_KEY) === LOCK_CODE; } catch (e) { return false; } }
+function lockNow(msg) {
+  try { sessionStorage.removeItem(LOCK_KEY); } catch (e) {}
+  clearAll(); setCase(null); certReset(); closeModal();
+  const st = $("#stats"); if (st) st.classList.remove("open");
+  $("#lockMsg").textContent = msg || "";
   $("#lock").classList.add("show"); setTimeout(() => $("#lockPw").focus(), 50);
+}
+function resetIdle() {
+  if (!LOCK_CODE) return;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => lockNow("ล็อกอัตโนมัติ เพราะไม่ได้ใช้งาน 15 นาที"), IDLE_MS);
+}
+function lockInit() {
+  if (!LOCK_CODE) return;
+  $("#btnLockSetup").style.display = "none";
+  $("#btnLogout").style.display = "";
+  $("#btnLogout").addEventListener("click", () => lockNow("ออกจากระบบแล้ว ข้อความถูกล้างหมดแล้ว"));
+  ["click", "keydown", "mousemove", "touchstart", "scroll"].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
   $("#lockForm").addEventListener("submit", async e => {
     e.preventDefault();
     const [salt, hash] = LOCK_CODE.split(":");
     $("#lockMsg").textContent = "กำลังตรวจ…";
     if (await pwHash($("#lockPw").value, salt) === hash) {
-      localStorage.setItem(LOCK_KEY, LOCK_CODE); $("#lock").classList.remove("show"); $("#lockPw").value = "";
+      try { sessionStorage.setItem(LOCK_KEY, LOCK_CODE); } catch (e) {}
+      $("#lock").classList.remove("show"); $("#lockPw").value = ""; $("#lockMsg").textContent = ""; resetIdle();
     } else { $("#lockMsg").textContent = "รหัสไม่ถูกต้อง"; $("#lockPw").select(); }
   });
+  if (isUnlocked()) resetIdle();
+  else { $("#lock").classList.add("show"); setTimeout(() => $("#lockPw").focus(), 50); }
 }
 $("#btnLockSetup").addEventListener("click", () => {
   openModal(`<h3>ตั้งรหัสหน้าเว็บ</h3>
@@ -572,10 +595,9 @@ $("#btnLockSetup").addEventListener("click", () => {
     toast((await copyText(code)) ? "Copy โค้ดรหัสแล้ว ส่งให้ Claude ได้เลย" : "เลือกโค้ดแล้วกด Ctrl+C");
   };
 });
-lockInit();
-
 build();
 certBuild();
+lockInit();
 </script>
 </body>
 </html>
