@@ -66,6 +66,10 @@
   #cert .opt.on, #cert .tog.on { background:var(--accent); border-color:var(--accent); color:#fff; }
   #certDx { width:100%; min-height:44px; resize:vertical; font:inherit; font-size:15px; line-height:1.5; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
   #certText { width:100%; min-height:52px; resize:vertical; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
+  #lock { position:fixed; inset:0; background:var(--bg); z-index:30; display:none; align-items:center; justify-content:center; }
+  #lock.show { display:flex; }
+  #lock .box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; width:min(360px, 92vw); display:flex; flex-direction:column; gap:10px; text-align:center; }
+  #lock input { padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; text-align:center; }
   #modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:20; }
   #modal.open { display:flex; }
   #modal .box { background:#fff; border-radius:12px; padding:16px; width:min(720px, 94vw); max-height:88vh; display:flex; flex-direction:column; gap:10px; }
@@ -80,6 +84,7 @@
   <div class="cases" id="cases"><span class="lbl">เคส:</span></div>
   <div class="spacer"></div>
   <a href="clip.html" target="_blank" rel="noopener" class="cliplink">ฝากข้ามเครื่อง ↗</a>
+  <button id="btnLockSetup" class="small">🔒 ตั้งรหัส</button>
   <button id="btnStats" class="small">สถิติ</button>
 </header>
 
@@ -128,6 +133,13 @@
 </main>
 <footer class="note">ห้ามพิมพ์ชื่อ HN เลขบัตร หรือข้อมูลที่ระบุตัวคนไข้ในหน้านี้ โน้ตถูกล้างเมื่อปิดหน้า และถูกส่งออกเฉพาะตอนกด Save แล้วกดยืนยันเท่านั้น</footer>
 <div id="toast"></div>
+<div id="lock"><form class="box" id="lockForm" autocomplete="off">
+  <h2 style="margin:0">Medical Record</h2>
+  <div class="note">ใส่รหัสเพื่อเปิดใช้ (ครั้งเดียวต่อเครื่อง)</div>
+  <input type="password" id="lockPw" autocomplete="current-password" placeholder="รหัส">
+  <button class="primary" type="submit">เปิด</button>
+  <div class="note" id="lockMsg"></div>
+</form></div>
 <div id="modal"><div class="box" id="modalBox"></div></div>
 
 <script>
@@ -516,6 +528,51 @@ $("#btnResetStats").addEventListener("click", () => { localStorage.removeItem(ST
 /* wipe the note when leaving / restoring the page */
 window.addEventListener("pagehide", () => { clearAll(); closeModal(); certReset(); });
 window.addEventListener("pageshow", e => { if (e.persisted) clearAll(); });
+
+/* ---------- lock screen ----------
+   LOCK_CODE = "salt:hash" made by the ตั้งรหัส button (PBKDF2-SHA256). Empty = no lock.
+   The password itself is never stored here. */
+const LOCK_CODE = "";
+const LOCK_KEY = "unlock-v1";
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function pwHash(pw, saltB64) {
+  const salt = Uint8Array.from(atob(saltB64), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 300000 }, key, 256));
+}
+function lockInit() {
+  if (LOCK_CODE) $("#btnLockSetup").style.display = "none";
+  if (!LOCK_CODE || localStorage.getItem(LOCK_KEY) === LOCK_CODE) return;
+  $("#lock").classList.add("show"); setTimeout(() => $("#lockPw").focus(), 50);
+  $("#lockForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const [salt, hash] = LOCK_CODE.split(":");
+    $("#lockMsg").textContent = "กำลังตรวจ…";
+    if (await pwHash($("#lockPw").value, salt) === hash) {
+      localStorage.setItem(LOCK_KEY, LOCK_CODE); $("#lock").classList.remove("show"); $("#lockPw").value = "";
+    } else { $("#lockMsg").textContent = "รหัสไม่ถูกต้อง"; $("#lockPw").select(); }
+  });
+}
+$("#btnLockSetup").addEventListener("click", () => {
+  openModal(`<h3>ตั้งรหัสหน้าเว็บ</h3>
+    <div class="note">ใช้รหัสใหม่ที่ไม่ได้ใช้กับบัญชีอื่น หน้าเว็บจะสร้าง "โค้ดรหัส" ให้ส่งให้ Claude โค้ดนี้ไม่ใช่ตัวรหัส</div>
+    <input type="password" id="pw1" autocomplete="new-password" placeholder="รหัส (อย่างน้อย 6 ตัว)">
+    <input type="password" id="pw2" autocomplete="new-password" placeholder="พิมพ์รหัสอีกครั้ง">
+    <div class="row"><button class="primary" id="mMakeCode">สร้างโค้ดรหัส</button><span class="spacer"></span><button id="mCancel">ปิด</button></div>
+    <pre id="codeOut" style="display:none"></pre>`);
+  $("#mCancel").onclick = closeModal;
+  $("#mMakeCode").onclick = async () => {
+    const a = $("#pw1").value, b = $("#pw2").value;
+    if (a.length < 6) return toast("รหัสต้องมีอย่างน้อย 6 ตัว");
+    if (a !== b) return toast("รหัสสองช่องไม่ตรงกัน");
+    const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    const code = salt + ":" + await pwHash(a, salt);
+    $("#pw1").value = $("#pw2").value = "";
+    $("#codeOut").style.display = "block"; $("#codeOut").textContent = code;
+    toast((await copyText(code)) ? "Copy โค้ดรหัสแล้ว ส่งให้ Claude ได้เลย" : "เลือกโค้ดแล้วกด Ctrl+C");
+  };
+});
+lockInit();
 
 build();
 certBuild();
