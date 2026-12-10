@@ -137,6 +137,7 @@
 <div id="lock"><form class="box" id="lockForm" autocomplete="off">
   <h2 style="margin:0">Medical Record</h2>
   <div class="note">ใส่รหัสเพื่อเปิดใช้</div>
+  <div class="note">Hint: Norm</div>
   <input type="password" id="lockPw" autocomplete="current-password" placeholder="รหัส">
   <button class="primary" type="submit">เปิด</button>
   <div class="note" id="lockMsg"></div>
@@ -560,7 +561,7 @@ function resetIdle() {
 }
 function lockInit() {
   if (!LOCK_CODE) return;
-  $("#btnLockSetup").style.display = "none";
+  $("#btnLockSetup").textContent = "🔑 เปลี่ยนรหัส";
   $("#btnLogout").style.display = "";
   $("#btnLogout").addEventListener("click", () => lockNow("ออกจากระบบแล้ว ข้อความถูกล้างหมดแล้ว"));
   ["click", "keydown", "mousemove", "touchstart", "scroll"].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
@@ -577,7 +578,7 @@ function lockInit() {
   else { $("#lock").classList.add("show"); setTimeout(() => $("#lockPw").focus(), 50); }
 }
 $("#btnLockSetup").addEventListener("click", () => {
-  openModal(`<h3>ตั้งรหัสหน้าเว็บ</h3>
+  openModal(`<h3>ตั้งรหัสใหม่</h3>
     <div class="note">ใช้รหัสใหม่ที่ไม่ได้ใช้กับบัญชีอื่น หน้าเว็บจะสร้าง "โค้ดรหัส" ให้ส่งให้ Claude โค้ดนี้ไม่ใช่ตัวรหัส</div>
     <input type="password" id="pw1" autocomplete="new-password" placeholder="รหัส (อย่างน้อย 6 ตัว)">
     <input type="password" id="pw2" autocomplete="new-password" placeholder="พิมพ์รหัสอีกครั้ง">
