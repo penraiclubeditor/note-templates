@@ -532,7 +532,7 @@ window.addEventListener("pageshow", e => { if (e.persisted) clearAll(); });
 /* ---------- lock screen ----------
    LOCK_CODE = "salt:hash" made by the ตั้งรหัส button (PBKDF2-SHA256). Empty = no lock.
    The password itself is never stored here. */
-const LOCK_CODE = "";
+const LOCK_CODE = "bNRLF7k0WK88mV4zfnLFVg==:2zSAkZgwMw2jHjhbnuGJAMtZtwmRruOwI/dGc3ZnMNM=";
 const LOCK_KEY = "unlock-v1";
 const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
 async function pwHash(pw, saltB64) {
