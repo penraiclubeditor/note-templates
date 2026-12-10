@@ -418,22 +418,21 @@ $("#btnSave").addEventListener("click", openSaveConfirm);
 $("#btnSaveSetup").addEventListener("click", () => openSetup(false));
 
 /* ---------- medical certificate ---------- */
-const TH_MON = ["มค", "กพ", "มีค", "เมย", "พค", "มิย", "กค", "สค", "กย", "ตค", "พย", "ธค"];
+const TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
 const PT_CHOICES = [2, 4, 6, 8, 10];
 const REST_CHOICES = [1, 2, 3, 5, 7];
 const cert = { pt: 0, rest: 0, from: null };
 function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
 function parseYmd(v) { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); }
-function thDate(d, withYear) { return d.getDate() + TH_MON[d.getMonth()] + (withYear ? " " + (d.getFullYear() + 543) : ""); }
+function thDate(d) { return d.getDate() + " " + TH_MON[d.getMonth()] + " " + (d.getFullYear() + 543); }
 function certCompose() {
   let l1 = "มาตรวจรักษาจริง";
   if (cert.pt > 0) l1 += " + ส่งทำกายภาพบำบัด " + cert.pt + " ครั้ง";
   const out = [l1];
   if (cert.rest > 0 && cert.from) {
     const a = cert.from, b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + cert.rest - 1);
-    if (cert.rest === 1) out.push("พักรักษาตัว วันที่ " + thDate(a, true));
-    else if (a.getFullYear() === b.getFullYear()) out.push("พักรักษาตัว วันที่ " + thDate(a, false) + " - " + thDate(b, true));
-    else out.push("พักรักษาตัว วันที่ " + thDate(a, true) + " - " + thDate(b, true));
+    if (cert.rest === 1) out.push("พักรักษาตัวเป็นเวลา 1 วัน ในวันที่ " + thDate(a));
+    else out.push("พักรักษาตัวเป็นเวลา " + cert.rest + " วัน ตั้งแต่วันที่ " + thDate(a) + " - " + thDate(b));
   }
   return out.join("\n");
 }
