@@ -64,6 +64,7 @@
   #cert input[type=date], #cert input[type=number] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; }
   #cert input[type=number] { width:64px; }
   #cert .opt.on, #cert .tog.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #certDx { width:100%; min-height:44px; resize:vertical; font:inherit; font-size:15px; line-height:1.5; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
   #certText { width:100%; min-height:52px; resize:vertical; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
   #modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:20; }
   #modal.open { display:flex; }
@@ -90,9 +91,7 @@
     <div class="warnline" id="safetyWarn">ยังไม่มี "advice อาการที่ต้องกลับมาพบก่อน"</div>
     <div class="row">
       <button id="btnCopy" class="primary">Copy ทั้งหมด</button>
-      <button id="btnSave">Save เก็บไว้พัฒนาแม่แบบ</button>
-      <span class="spacer"></span>
-      <button id="btnSaveSetup" class="small" title="ตั้งค่าที่เก็บ (Google Sheet)">⚙</button>
+      <span class="note">บรรทัดที่ว่างจะไม่ถูก copy</span>
     </div>
     <div id="cert">
       <h3>ใบรับรองแพทย์</h3>
@@ -110,6 +109,13 @@
       <div class="crow"><span class="lbl">เริ่มพักวันที่</span><input type="date" id="restFrom"><button class="small" id="restToday">วันนี้</button><button class="small" id="restTomorrow">พรุ่งนี้</button></div>
       <textarea id="certText" autocomplete="off" spellcheck="false"></textarea>
       <div class="row"><button id="btnCertCopy" class="primary">Copy ใบรับรองแพทย์</button><span class="note">แก้ข้อความในกล่องได้ก่อน copy</span></div>
+      <h3 style="margin-top:12px">การวินิจฉัย (ภาษาไทย) สำหรับใบรับรองแพทย์</h3>
+      <textarea id="certDx" autocomplete="off" spellcheck="false" placeholder="พิมพ์คำวินิจฉัยภาษาไทย เช่น กล้ามเนื้อหลังส่วนล่างอักเสบ"></textarea>
+      <div class="row"><button id="btnDxCopy" class="primary">Copy วินิจฉัยภาษาไทย</button><span class="note">กด Save ทั้งหมด เพื่อเก็บคำไว้ทำปุ่มในอนาคต</span></div>
+    </div>
+    <div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <button id="btnSave" class="primary" style="flex:1;padding:12px;font-size:16px;background:#1a7f37;border-color:#1a7f37">💾 Save ทั้งหมด (โน้ต + ใบรับรอง + วินิจฉัยไทย)</button>
+      <button id="btnSaveSetup" title="ตั้งค่าที่เก็บ (Google Sheet)">⚙</button>
     </div>
   </div>
   <section id="stats">
@@ -394,18 +400,28 @@ function openSetup(thenSave) {
   };
 }
 
+function saveData() {
+  return {
+    note: composeNote(),
+    cert: $("#certText").value.replace(/\s+$/, ""),
+    certDx: $("#certDx").value.trim(),
+    restDays: cert.rest || 0,
+    pt: cert.pt || 0
+  };
+}
 function openSaveConfirm() {
-  const note = composeNote();
-  if (!note) return toast("ยังไม่มีข้อความ");
+  const d = saveData();
+  if (!d.note && !d.certDx && !d.restDays && !d.pt) return toast("ยังไม่มีข้อความ");
   if (!getSaveUrl()) return openSetup(true);
+  const preview = (d.note ? d.note + "\n\n" : "") + "— ใบรับรองแพทย์ —\n" + d.cert + (d.certDx ? "\n\n— วินิจฉัย (ไทย) —\n" + d.certDx : "");
   openModal(`<h3>ตรวจข้อความก่อนบันทึก</h3>
-    <div class="note">ข้อความนี้จะถูกเก็บใน Google Sheet ส่วนตัวของโอม ตรวจว่าไม่มีชื่อ HN หรือเลขบัตรคนไข้</div>
-    <pre>${esc(note)}</pre>
+    <div class="note">ทั้งหมดนี้จะถูกเก็บใน Google Sheet ส่วนตัวของโอม ตรวจว่าไม่มีชื่อ HN หรือเลขบัตรคนไข้</div>
+    <pre>${esc(preview)}</pre>
     <div class="row"><button class="primary" id="mConfirm">ยืนยันบันทึก</button><span class="spacer"></span><button id="mCancel">ยกเลิก</button></div>`);
   $("#mCancel").onclick = closeModal;
   $("#mConfirm").onclick = async () => {
     $("#mConfirm").disabled = true;
-    const payload = { v: 1, case: currentCase ? currentCase.id : "", buttons: [...new Set(inserted)], note };
+    const payload = Object.assign({ v: 2, case: currentCase ? currentCase.id : "", buttons: [...new Set(inserted)] }, d);
     try {
       await fetch(getSaveUrl(), { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
       closeModal(); toast("ส่งบันทึกแล้ว");
@@ -445,7 +461,7 @@ function certRender() {
   $("#restFrom").value = cert.from ? ymd(cert.from) : "";
   $("#certText").value = certCompose();
 }
-function certReset() { cert.pt = 0; cert.rest = 0; cert.from = new Date(); certRender(); }
+function certReset() { cert.pt = 0; cert.rest = 0; cert.from = new Date(); $("#certDx").value = ""; certRender(); }
 function certBuild() {
   for (const n of PT_CHOICES) { const b = document.createElement("button"); b.className = "small opt"; b.dataset.n = n; b.textContent = n; b.onclick = () => { cert.pt = n; certRender(); }; $("#ptOpts").appendChild(b); }
   for (const n of REST_CHOICES) { const b = document.createElement("button"); b.className = "small opt"; b.dataset.n = n; b.textContent = n; b.onclick = () => { cert.rest = n; certRender(); }; $("#restOpts").appendChild(b); }
@@ -456,6 +472,7 @@ function certBuild() {
   $("#restFrom").onchange = e => { if (e.target.value) { cert.from = parseYmd(e.target.value); certRender(); } };
   $("#restToday").onclick = () => { cert.from = new Date(); certRender(); };
   $("#restTomorrow").onclick = () => { const d = new Date(); cert.from = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); certRender(); };
+  $("#btnDxCopy").onclick = async () => { const t = $("#certDx").value.trim(); if (!t) return toast("ยังไม่มีคำวินิจฉัย"); toast((await copyText(t)) ? "Copy วินิจฉัยแล้ว" : "Copy ไม่สำเร็จ"); };
   $("#btnCertCopy").onclick = async () => { const t = $("#certText").value.replace(/\s+$/, ""); toast((await copyText(t)) ? "Copy ใบรับรองแพทย์แล้ว" : "Copy ไม่สำเร็จ"); };
   certReset();
 }
