@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Clinic Medical Record</title>
+<style>
+  :root { --bg:#f6f7f9; --card:#fff; --line:#dde1e6; --text:#1d2329; --muted:#6b7480; --accent:#1f6feb; --sug:#d97706; }
+  * { box-sizing:border-box; }
+  body { margin:0; font-family:"Sarabun","Tahoma","Segoe UI",sans-serif; font-size:15px; background:var(--bg); color:var(--text); }
+  header { position:sticky; top:0; z-index:5; background:var(--card); border-bottom:1px solid var(--line); padding:8px 14px; display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+  header h1 { font-size:17px; margin:0 10px 0 0; }
+  button { font:inherit; padding:6px 12px; border:1px solid var(--line); border-radius:8px; background:var(--card); cursor:pointer; color:var(--text); }
+  button:hover { border-color:#b8c0ca; }
+  button.primary { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; padding:8px 20px; }
+  button.small { padding:3px 9px; font-size:13px; }
+  .spacer { flex:1; }
+  .cliplink { font-size:13px; padding:3px 9px; border:1px solid var(--line); border-radius:8px; color:var(--accent); text-decoration:none; }
+  .cliplink:hover { border-color:#b8c0ca; }
+  .cases { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .cases .lbl { color:var(--muted); font-size:13px; margin-right:2px; }
+  .case.on { background:#fff4e5; border-color:var(--sug); color:#8a4b00; font-weight:600; }
+  main { padding:12px; display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; max-width:1600px; margin:0 auto; align-items:start; }
+  @media (max-width:1000px) { main { grid-template-columns:1fr; } }
+  #left { display:flex; flex-direction:column; gap:8px; }
+  .sec { background:var(--card); border:1px solid var(--line); border-radius:10px; padding:8px 12px 10px; }
+  .sec h2 { margin:0 0 6px; font-size:14px; display:flex; gap:8px; align-items:baseline; }
+  .sec h2 .en { color:var(--muted); font-weight:400; font-size:12px; }
+  .grp { font-size:12px; color:var(--muted); margin:6px 0 3px; }
+  .chips { display:flex; flex-wrap:wrap; gap:5px; }
+  .chip { display:inline-flex; align-items:stretch; border:1px solid var(--line); border-radius:16px; overflow:hidden; background:var(--card); }
+  .chip > button { border:0; border-radius:0; padding:3px 9px; font-size:14px; background:transparent; }
+  .chip > button + button { border-left:1px solid var(--line); color:var(--accent); font-weight:600; padding:3px 8px; }
+  .chip > button:hover { background:#eef4ff; }
+  .chip.sug { border-color:var(--sug); box-shadow:0 0 0 1px var(--sug) inset; }
+  .chip.sug > button:first-child::before { content:"★ "; color:var(--sug); }
+  .chip.used { background:#eef4ff; }
+  .chip .name.hasopts { cursor:default; color:var(--muted); }
+  .chip .name.hasopts:hover { background:transparent; }
+  #right { position:sticky; top:62px; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; max-height:calc(100vh - 74px); overflow:auto; display:flex; flex-direction:column; }
+  @media (max-width:1000px) { #right { position:static; max-height:none; } }
+  .edhead { display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:13px; color:var(--muted); }
+  #paper { flex:1; overflow:auto; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; padding:6px 4px; min-height:260px; }
+  #paper textarea { display:block; width:100%; border:0; background:transparent; resize:none; overflow:hidden; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:2px 8px; min-height:25px; color:var(--text); }
+  #paper textarea:focus { outline:none; background:#eef4ff; border-radius:4px; }
+  #paper textarea::placeholder { color:#c3c9d0; }
+  .note { font-size:13px; color:var(--muted); }
+  .warnline { font-size:13px; color:#8a4b00; background:#fff4e5; border-radius:8px; padding:6px 10px; margin-top:8px; display:none; }
+  .warnline.show { display:block; }
+  .row { display:flex; gap:8px; margin-top:8px; align-items:center; flex-wrap:wrap; }
+  #toast { position:fixed; bottom:20px; left:50%; transform:translateX(-50%); background:#1d2329; color:#fff; padding:10px 18px; border-radius:20px; opacity:0; transition:opacity .2s; pointer-events:none; z-index:10; }
+  #toast.show { opacity:1; }
+  #stats { display:none; grid-column:1/-1; background:var(--card); border:1px solid var(--line); border-radius:10px; padding:12px; }
+  #stats.open { display:block; }
+  table { border-collapse:collapse; width:100%; font-size:14px; margin-bottom:12px; }
+  td, th { border-bottom:1px solid var(--line); padding:4px 6px; text-align:left; }
+  .bar { height:8px; background:var(--accent); border-radius:4px; }
+  footer { text-align:center; padding:8px 12px 24px; }
+  #cert { margin-top:12px; border-top:1px dashed var(--line); padding-top:10px; }
+  #cert h3 { margin:0 0 6px; font-size:14px; }
+  #cert .crow { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; font-size:14px; }
+  #cert .crow > .lbl { min-width:118px; color:var(--muted); font-size:13px; }
+  #cert input[type=date], #cert input[type=number] { font:inherit; padding:3px 6px; border:1px solid var(--line); border-radius:6px; }
+  #cert input[type=number] { width:64px; }
+  #cert .opt.on, #cert .tog.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+  #certDx { width:100%; min-height:44px; resize:vertical; font:inherit; font-size:15px; line-height:1.5; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
+  #certText { width:100%; min-height:52px; resize:vertical; font-family:Consolas,"Courier New",monospace; font-size:14px; line-height:1.5; padding:6px 8px; border:1px solid var(--line); border-radius:8px; background:#fbfbfc; }
+  #lock { position:fixed; inset:0; background:var(--bg); z-index:30; display:none; align-items:center; justify-content:center; }
+  #lock.show { display:flex; }
+  #lock .box { background:#fff; border:1px solid var(--line); border-radius:12px; padding:24px; width:min(360px, 92vw); display:flex; flex-direction:column; gap:10px; text-align:center; }
+  #lock input { padding:10px; border:1px solid var(--line); border-radius:8px; font:inherit; text-align:center; }
+  #modal { position:fixed; inset:0; background:rgba(0,0,0,.35); display:none; align-items:center; justify-content:center; z-index:20; }
+  #modal.open { display:flex; }
+  #modal .box { background:#fff; border-radius:12px; padding:16px; width:min(720px, 94vw); max-height:88vh; display:flex; flex-direction:column; gap:10px; }
+  #modal h3 { margin:0; font-size:16px; }
+  #modal pre { white-space:pre-wrap; word-break:break-word; font-family:Consolas,"Courier New",monospace; font-size:13px; background:#fbfbfc; border:1px solid var(--line); border-radius:8px; padding:10px; overflow:auto; margin:0; flex:1; }
+  #modal input { width:100%; padding:8px 10px; border:1px solid var(--line); border-radius:8px; font:inherit; }
+</style>
+</head>
+<body>
+<header style="background:#eef8f0;border-bottom-color:#1a7f37">
+  <h1 style="color:#1a7f37">Clinic Medical Record</h1>
+  <div class="cases" id="cases"><span class="lbl">เคส:</span></div>
+  <div class="spacer"></div>
+  <a href="index.html" class="cliplink">← Medical Record (รพ.)</a>
+  <a href="clip.html" target="_blank" rel="noopener" class="cliplink">ฝากข้ามเครื่อง ↗</a>
+  <button id="btnLockSetup" class="small">🔒 ตั้งรหัส</button>
+  <button id="btnLogout" class="small" style="display:none;border-color:#c62828;color:#c62828">ออกจากระบบ</button>
+  <button id="btnStats" class="small">สถิติ</button>
+</header>
+
+<main>
+  <div id="left"></div>
+  <div id="right">
+    <div class="edhead"><span>โน้ตรวมทั้งหมด (คลิกแก้ได้ทุกบรรทัด)</span><button id="btnClearAll" class="small">ล้างทั้งหมด</button></div>
+    <div id="paper"></div>
+    <div class="warnline" id="safetyWarn">ยังไม่มี "advice อาการที่ต้องกลับมาพบก่อน"</div>
+    <div class="row">
+      <button id="btnCopy" class="primary">Copy ทั้งหมด</button>
+      <span class="note">บรรทัดที่ว่างจะไม่ถูก copy</span>
+    </div>
+    <div id="cert">
+      <h3>การวินิจฉัย (ภาษาไทย) สำหรับใบรับรองแพทย์</h3>
+      <textarea id="certDx" autocomplete="off" spellcheck="false" placeholder="พิมพ์คำวินิจฉัยภาษาไทย เช่น กล้ามเนื้อหลังส่วนล่างอักเสบ"></textarea>
+      <div class="row"><button id="btnDxCopy" class="primary">Copy วินิจฉัยภาษาไทย</button><span class="note">กด Save ทั้งหมด เพื่อเก็บคำไว้ทำปุ่มในอนาคต</span></div>
+      <h3 style="margin-top:12px">ใบรับรองแพทย์</h3>
+      <div class="crow"><span class="lbl">มาตรวจรักษาจริง</span><span class="note">ใส่ทุกราย</span></div>
+      <div class="crow"><span class="lbl">ส่งทำกายภาพบำบัด</span>
+        <button class="small tog" id="ptOff">ไม่มี</button>
+        <span id="ptOpts"></span>
+        <input type="number" id="ptN" min="1" max="30" placeholder="ครั้ง" autocomplete="off"> ครั้ง
+      </div>
+      <div class="crow"><span class="lbl">พักรักษาตัว</span>
+        <button class="small tog" id="restOff">ไม่ลา</button>
+        <span id="restOpts"></span>
+        <input type="number" id="restN" min="1" max="90" placeholder="วัน" autocomplete="off"> วัน
+      </div>
+      <div class="crow"><span class="lbl">เริ่มพักวันที่</span><input type="date" id="restFrom"><button class="small" id="restToday">วันนี้</button><button class="small" id="restTomorrow">พรุ่งนี้</button></div>
+      <textarea id="certText" autocomplete="off" spellcheck="false"></textarea>
+      <div class="row"><button id="btnCertCopy" class="primary">Copy ใบรับรองแพทย์</button><span class="note">แก้ข้อความในกล่องได้ก่อน copy</span></div>
+    </div>
+    <div class="row" style="margin-top:14px;border-top:1px solid var(--line);padding-top:12px">
+      <button id="btnSave" class="primary" style="flex:1;padding:12px;font-size:16px;background:#1a7f37;border-color:#1a7f37">💾 Save ทั้งหมด (โน้ต + ใบรับรอง + วินิจฉัยไทย)</button>
+      <button id="btnSaveSetup" title="ตั้งค่าที่เก็บ (Google Sheet)">⚙</button>
+    </div>
+  </div>
+  <section id="stats">
+    <h2 style="margin-top:0;font-size:15px">สถิติการใช้ (เก็บเฉพาะในเบราว์เซอร์เครื่องนี้)</h2>
+    <p class="note">เก็บแค่: เดือน, เคสที่เลือก, ปุ่มที่กด และมีคำแนะนำอาการที่ต้องกลับมาหรือไม่ ไม่เก็บข้อความในโน้ต</p>
+    <div id="statsBody"></div>
+    <button id="btnExport" class="small">ดาวน์โหลดสถิติ (ไฟล์)</button>
+    <button id="btnResetStats" class="small">ล้างสถิติเครื่องนี้</button>
+  </section>
+</main>
+<footer class="note">ห้ามพิมพ์ชื่อ HN เลขบัตร หรือข้อมูลที่ระบุตัวคนไข้ในหน้านี้ โน้ตถูกล้างเมื่อปิดหน้า และถูกส่งออกเฉพาะตอนกด Save แล้วกดยืนยันเท่านั้น</footer>
+<div id="toast"></div>
+<div id="lock"><form class="box" id="lockForm" autocomplete="off">
+  <h2 style="margin:0">Clinic Medical Record</h2>
+  <div class="note">ใส่รหัสเพื่อเปิดใช้</div>
+  <div class="note">Hint: Norm</div>
+  <input type="password" id="lockPw" autocomplete="current-password" placeholder="รหัส">
+  <button class="primary" type="submit">เปิด</button>
+  <div class="note" id="lockMsg"></div>
+</form></div>
+<div id="modal"><div class="box" id="modalBox"></div></div>
+
+<script>
+/* =====================================================================
+   ข้อมูลแม่แบบ (แก้ / เพิ่มได้ตรงนี้)
+
+   SECTIONS : บรรทัดของโน้ต เรียงตามลำดับที่จะ copy
+              prefix = คำนำหน้าบรรทัด เช่น "PE : "
+              join   = ตัวเชื่อมเมื่อกดหลายปุ่มในบรรทัดเดียว เช่น ", " หรือ " + "
+                       "\n" = แต่ละปุ่มขึ้นบรรทัดใหม่
+   SNIPPETS : ปุ่มในแต่ละส่วน
+              id = รหัสไม่ซ้ำ (นับสถิติ), label = ชื่อบนปุ่ม, grp = กลุ่ม
+              text = ข้อความที่จะใส่  ถ้ามี {} ให้ใส่ opts (เช่น Rt / Lt)
+              safety = true ถ้าเป็นคำแนะนำความปลอดภัย
+   CASES    : เคสที่ใช้บ่อย  suggest = ปุ่มที่แนะนำ (ขึ้นดาว ★)
+   ===================================================================== */
+const SECTIONS = [
+  { id: "hx",   th: "ประวัติ",          en: "History",            prefix: "",          join: " " },
+  { id: "pe",   th: "ตรวจร่างกาย",     en: "PE",                 prefix: "PE : ",     join: ", " },
+  { id: "film", th: "ภาพรังสี",         en: "Film",               prefix: "Film : ",   join: ", " },
+  { id: "imp",  th: "วินิจฉัย",         en: "Imp",                prefix: "Imp : ",    join: ", " },
+  { id: "tx",   th: "ยา / หัตถการ",     en: "Medication",         prefix: "",          join: "\n" },
+  { id: "adv",  th: "คำแนะนำ",         en: "Advice",             prefix: "Advice ",   join: " + " },
+  { id: "fu",   th: "นัด",              en: "F/U",                prefix: "",          join: " + " }
+];
+const SIDES = ["Rt", "Lt"];
+const SIDES3 = ["Rt", "Lt", "both"];
+
+const SNIPPETS = {
+  hx: [
+    { id: "hx-back",    grp: "อาการหลัก", label: "ปวดหลัง", text: "ปวดหลัง" },
+    { id: "hx-rad",     grp: "อาการหลัก", label: "ร้าวลงขา", text: "ร้าวลงขา{}", opts: SIDES3 },
+    { id: "hx-knee",    grp: "อาการหลัก", label: "ปวดเข่า", text: "ปวดเข่า{}", opts: SIDES3 },
+    { id: "hx-wrist",   grp: "อาการหลัก", label: "ปวดข้อมือ", text: "ปวดข้อมือ{}", opts: SIDES },
+    { id: "hx-shoulder",grp: "อาการหลัก", label: "ปวดไหล่", text: "ปวดไหล่{}", opts: SIDES },
+    { id: "hx-elbow",   grp: "อาการหลัก", label: "ปวดศอก", text: "ปวดศอก{}", opts: SIDES },
+    { id: "hx-ankle",   grp: "อาการหลัก", label: "ปวดข้อเท้า", text: "ปวดข้อเท้า{}", opts: SIDES },
+    { id: "hx-dur",     grp: "ระยะเวลา", label: "เป็นมา", text: "{}", opts: ["3 วัน", "1 wk", "2 wk", "1 mo", "2 เดือน", "3 เดือน"] },
+    { id: "hx-onoff",   grp: "ลักษณะ", label: "เป็นๆหายๆ", text: "เป็นๆหายๆ" },
+    { id: "hx-worse",   grp: "ลักษณะ", label: "เป็นมากขึ้น", text: "เป็นมากขึ้น" },
+    { id: "hx-walk",    grp: "ลักษณะ", label: "เดินเยอะ", text: "เดินเยอะ" },
+    { id: "hx-fall",    grp: "อุบัติเหตุ", label: "ล้ม เท้าบิด", text: "อุบัติเหตุล้ม ก้าวพลาด เท้าบิด วันที่  เวลา  น." },
+    { id: "hx-never",   grp: "เคยรักษา", label: "ไม่เคยรักษาที่ใด", text: "ไม่เคยรักษาที่ใด" },
+    { id: "hx-thai",    grp: "เคยรักษา", label: "เคยรักษาแผนไทย", text: "เคยรักษาแพทย์แผนไทย อาการดีขึ้นบางส่วน" },
+    { id: "hx-gaba",    grp: "เคยรักษา", label: "เคยกิน Gabapentin ดี", text: "เคยกิน Gabapentin(300) แล้วดี" },
+    { id: "hx-hnp",     grp: "โรคเดิม", label: "เป็นหมอนรองกระดูก", text: "เป็นหมอนรองกระดูกอยู่แล้ว" },
+    { id: "hx-postop",  grp: "หลังผ่าตัด", label: "Case S/P ORIF", text: "Case : Closed fracture {} ... S/P ORIF with ... วันที่  ( mo)", opts: ["Rt", "Lt"] }
+  ],
+  pe: [
+    { id: "pe-tlb",     grp: "หลัง", label: "tender lower back", text: "tenderness at lower back" },
+    { id: "pe-slrneg",  grp: "หลัง", label: "SLRT -ve both", text: "SLRT -ve both" },
+    { id: "pe-slrpos",  grp: "หลัง", label: "SLRT +ve", text: "SLRT +ve {} leg", opts: SIDES },
+    { id: "pe-slrpm",   grp: "หลัง", label: "SLRT +-", text: "SLRT +- {} leg", opts: SIDES },
+    { id: "pe-noweak",  grp: "ทั่วไป", label: "no weakness", text: "no weakness" },
+    { id: "pe-wound",   grp: "ทั่วไป", label: "good wound", text: "good wound" },
+    { id: "pe-rom",     grp: "ทั่วไป", label: "ROM F/E", text: "F , extend " },
+    { id: "pe-dq",      grp: "ข้อมือ", label: "tender DQ", text: "tenderness at DQ area" },
+    { id: "pe-fink",    grp: "ข้อมือ", label: "Finkelstein +ve", text: "Finkelstein +ve" },
+    { id: "pe-swell",   grp: "เข่า", label: "swelling warmth", text: "mild swelling and warmth, no redness" },
+    { id: "pe-ballot",  grp: "เข่า", label: "ballotment", text: "ballotment {}", opts: ["-ve", "+-", "+ve"] },
+    { id: "pe-foot",    grp: "เท้า ข้อเท้า", label: "tender swelling foot", text: "tenderness and swelling {} foot", opts: SIDES },
+    { id: "pe-ankle",   grp: "เท้า ข้อเท้า", label: "tender swelling ankle", text: "tenderness and swelling {} ankle", opts: SIDES },
+    { id: "pe-noecc",   grp: "เท้า ข้อเท้า", label: "no ecchymosis", text: "no ecchymosis" }
+  ],
+  film: [
+    { id: "fi-nofx",    label: "no fracture seen", text: "no fracture seen" },
+    { id: "fi-lord",    label: "loss of lordosis", text: "loss of spinal lordosis" },
+    { id: "fi-spond",   label: "spondylosis LS", text: "spondylosis LS spine" },
+    { id: "fi-oa",      label: "OA knee stage", text: "OA both knees stage {}", opts: ["I", "II", "III", "IV"] },
+    { id: "fi-none",    label: "ไม่ได้ film", text: "-" }
+  ],
+  imp: [
+    { id: "im-strain",  grp: "หลัง", label: "muscle strain LB", text: "muscle strain at lower back" },
+    { id: "im-lbp",     grp: "หลัง", label: "low back pain", text: "low back pain" },
+    { id: "im-hnp",     grp: "หลัง", label: "suspected HNP", text: "suspected HNP" },
+    { id: "im-dq",      grp: "มือ ศอก", label: "De Quervain", text: "De Quervain {} wrist", opts: SIDES },
+    { id: "im-te",      grp: "มือ ศอก", label: "tennis elbow", text: "tennis elbow {}", opts: SIDES },
+    { id: "im-oa",      grp: "เข่า", label: "OA knee", text: "OA {} knee", opts: SIDES3 },
+    { id: "im-acute",   grp: "เข่า", label: "with acute inflammation", text: "with acute inflammation" },
+    { id: "im-sprainf", grp: "เท้า ข้อเท้า", label: "Sprain foot", text: "Sprain of {} foot", opts: SIDES },
+    { id: "im-sprainA", grp: "เท้า ข้อเท้า", label: "Sprain ankle", text: "Sprain of {} ankle", opts: SIDES },
+    { id: "im-postop",  grp: "หลังผ่าตัด", label: "S/P ORIF", text: "S/P ORIF {} ...", opts: SIDES }
+  ],
+  tx: [
+    { id: "tx-med",     label: "Medication", text: "Medication" },
+    { id: "tx-tria",    label: "Inject DQ Triamcinolone", text: "Injection {} DQ with Triamcinolone 10mg 1:1", opts: SIDES },
+    { id: "tx-inj",     label: "Injection อื่น", text: "Injection {} ... with Triamcinolone  mg", opts: SIDES },
+    { id: "tx-pt",      label: "ส่งกายภาพ", text: "ส่งกายภาพบำบัด {} ครั้ง เรื่อง", opts: ["4", "6", "8"] }
+  ],
+  adv: [
+    { id: "ad-rice",    label: "RICE", text: "RICE" },
+    { id: "ad-eb",      label: "พัน EB", text: "พัน EB" },
+    { id: "ad-ex",      label: "exercise", text: "exercise" },
+    { id: "ad-str",     label: "stretching exercise", text: "stretching exercise" },
+    { id: "ad-beh",     label: "ปรับพฤติกรรม", text: "ปรับพฤติกรรม" },
+    { id: "ad-detail",  label: "แนะนำอย่างละเอียด", text: "แนะนำอย่างละเอียด" },
+    { id: "ad-use",     label: "การใช้งาน", text: "การใช้งาน" },
+    { id: "ad-wt",      label: "ลดน้ำหนัก", text: "ลดน้ำหนัก" },
+    { id: "ad-pt",      label: "กายภาพ งอเหยียด สอนแล้ว", text: "กายภาพ งอเหยียด สอนแล้ว" }
+  ],
+  fu: [
+    { id: "fu-when",    label: "F/U ดูอาการ", text: "F/U {} ดูอาการ", opts: ["2 wk", "1 mo", "2 mo", "3 mo", "PRN"] },
+    { id: "fu-film",    label: "+ film", text: "film {} ", opts: SIDES },
+    { id: "fu-rf",      label: "+ advice อาการที่ต้องกลับมา", safety: true, text: "advice อาการที่ต้องกลับมาพบก่อน" }
+  ]
+};
+
+const CASES = [
+  { id: "lbp", name: "หลัง", suggest: {
+      hx: ["hx-back", "hx-rad", "hx-dur", "hx-onoff"], pe: ["pe-tlb", "pe-slrneg", "pe-slrpos"], film: ["fi-lord", "fi-spond"],
+      imp: ["im-strain", "im-lbp", "im-hnp"], tx: ["tx-med", "tx-pt"], adv: ["ad-str", "ad-beh", "ad-detail"], fu: ["fu-when", "fu-rf"] } },
+  { id: "knee", name: "เข่า OA", suggest: {
+      hx: ["hx-knee", "hx-dur", "hx-walk", "hx-never"], pe: ["pe-swell", "pe-ballot"], film: ["fi-oa"],
+      imp: ["im-oa", "im-acute"], tx: ["tx-med"], adv: ["ad-str", "ad-beh", "ad-detail", "ad-wt"], fu: ["fu-when", "fu-rf"] } },
+  { id: "dq", name: "ข้อมือ DQ", suggest: {
+      hx: ["hx-wrist", "hx-dur"], pe: ["pe-dq", "pe-fink"], film: [],
+      imp: ["im-dq"], tx: ["tx-med", "tx-tria"], adv: ["ad-use"], fu: ["fu-when", "fu-rf"] } },
+  { id: "sprain", name: "เท้า/ข้อเท้าแพลง", suggest: {
+      hx: ["hx-fall"], pe: ["pe-foot", "pe-ankle", "pe-noecc"], film: ["fi-nofx"],
+      imp: ["im-sprainf", "im-sprainA"], tx: ["tx-med"], adv: ["ad-rice", "ad-eb"], fu: ["fu-when", "fu-rf"] } },
+  { id: "postop", name: "หลังผ่าตัด", suggest: {
+      hx: ["hx-postop"], pe: ["pe-noweak", "pe-wound", "pe-rom"], film: [],
+      imp: ["im-postop"], tx: ["tx-med"], adv: ["ad-pt"], fu: ["fu-when", "fu-film", "fu-rf"] } }
+];
+/* ===================================================================== */
+
+const STATS_KEY = "clinic-stats-v1";
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+let currentCase = null;
+let inserted = [];      // snippet ids pressed for this note (stats only)
+const lines = {};       // section id -> textarea in the note
+
+function build() {
+  const cbox = $("#cases");
+  for (const c of CASES) {
+    const b = document.createElement("button"); b.className = "small case"; b.textContent = c.name; b.dataset.id = c.id;
+    b.addEventListener("click", () => setCase(currentCase && currentCase.id === c.id ? null : c));
+    cbox.appendChild(b);
+  }
+  const left = $("#left"), paper = $("#paper");
+  for (const s of SECTIONS) {
+    const sec = document.createElement("section"); sec.className = "sec";
+    sec.innerHTML = `<h2>${esc(s.th)} <span class="en">${esc(s.en)}</span></h2><div class="pal" data-sec="${s.id}"></div>`;
+    left.appendChild(sec);
+    const ta = document.createElement("textarea");
+    ta.rows = 1; ta.autocomplete = "off"; ta.spellcheck = false;
+    ta.placeholder = (s.prefix || "").trim() || s.th;
+    ta.addEventListener("input", () => { grow(ta); checkSafety(); });
+    lines[s.id] = ta; paper.appendChild(ta);
+  }
+  renderPalettes();
+}
+
+function renderPalettes() {
+  const sug = currentCase ? currentCase.suggest : {};
+  for (const s of SECTIONS) {
+    const pal = document.querySelector(`.pal[data-sec="${s.id}"]`); pal.innerHTML = "";
+    const list = SNIPPETS[s.id] || [];
+    const sugIds = sug[s.id] || [];
+    const ordered = [...list].sort((a, b) => (sugIds.includes(b.id) - sugIds.includes(a.id)));
+    let lastGrp = null, box = null;
+    for (const sn of ordered) {
+      const isSug = sugIds.includes(sn.id);
+      const grp = isSug ? "แนะนำสำหรับเคสนี้" : (sn.grp || "");
+      if (grp !== lastGrp || !box) {
+        if (grp) { const g = document.createElement("div"); g.className = "grp"; g.textContent = grp; pal.appendChild(g); }
+        box = document.createElement("div"); box.className = "chips"; pal.appendChild(box); lastGrp = grp;
+      }
+      box.appendChild(chip(s, sn, isSug));
+    }
+  }
+}
+
+function chip(sec, sn, isSug) {
+  const el = document.createElement("span");
+  el.className = "chip" + (isSug ? " sug" : "") + (inserted.includes(sn.id) ? " used" : "");
+  el.title = sn.text;
+  const name = document.createElement("button"); name.type = "button"; name.textContent = sn.label; name.className = "name";
+  if (sn.opts && sn.opts.length) {
+    name.classList.add("hasopts"); name.tabIndex = -1; el.appendChild(name);
+    for (const o of sn.opts) {
+      const ob = document.createElement("button"); ob.type = "button"; ob.textContent = o;
+      ob.addEventListener("click", () => insert(sec, sn, sn.text.replace("{}", o), el));
+      el.appendChild(ob);
+    }
+  } else {
+    name.addEventListener("click", () => insert(sec, sn, sn.text, el));
+    el.appendChild(name);
+  }
+  return el;
+}
+
+function insert(sec, sn, text, el) {
+  const ta = lines[sec.id];
+  const v = ta.value.replace(/\s+$/, "");
+  ta.value = v ? v + sec.join + text : (sec.prefix || "") + text;
+  grow(ta);
+  inserted.push(sn.id); if (el) el.classList.add("used");
+  checkSafety();
+  ta.focus(); ta.selectionStart = ta.selectionEnd = ta.value.length;   // continue typing right after
+}
+
+function grow(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight + "px"; }
+
+function setCase(c) {
+  currentCase = c;
+  document.querySelectorAll(".case").forEach(b => b.classList.toggle("on", !!c && b.dataset.id === c.id));
+  renderPalettes(); checkSafety();
+}
+
+function hasSafety() {
+  const ids = Object.values(SNIPPETS).flat().filter(s => s.safety).map(s => s.id);
+  return inserted.some(id => ids.includes(id)) || /อาการที่ต้องกลับมา|red flag/i.test(composeNote());
+}
+function checkSafety() {
+  const fu = lines.fu.value.trim();
+  $("#safetyWarn").classList.toggle("show", !!fu && !hasSafety());
+}
+
+function composeNote() {
+  return SECTIONS.map(s => lines[s.id].value.replace(/\s+$/, "")).filter(v => v.trim()).join("\n");
+}
+
+/* ---------- copy ---------- */
+async function copyText(s) {
+  try { await navigator.clipboard.writeText(s); return true; }
+  catch (e) {
+    const ta = document.createElement("textarea"); ta.value = s; ta.style.position = "fixed"; ta.style.opacity = "0";
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand("copy"); } catch (_) {}
+    ta.remove(); return ok;
+  }
+}
+function toast(m) { const t = $("#toast"); t.textContent = m; t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1700); }
+
+$("#btnCopy").addEventListener("click", async () => {
+  const note = composeNote();
+  if (!note) return toast("ยังไม่มีข้อความ");
+  if (await copyText(note)) { logUse(); toast("Copy แล้ว วางในระบบได้เลย"); }
+  else toast("Copy ไม่สำเร็จ ลองเลือกข้อความแล้วกด Ctrl+C");
+});
+function clearAll() {
+  for (const s of SECTIONS) { lines[s.id].value = ""; grow(lines[s.id]); }
+  inserted = []; renderPalettes(); checkSafety();
+}
+$("#btnClearAll").addEventListener("click", () => { clearAll(); setCase(null); certReset(); });
+
+/* ---------- Save: send the note to Owner's own Google Sheet (Apps Script web app).
+   The web app address is kept only in this browser (localStorage), never in this public page. ---------- */
+const SAVE_URL_KEY = "save-url-v1";
+const getSaveUrl = () => { try { return localStorage.getItem(SAVE_URL_KEY) || ""; } catch (e) { return ""; } };
+function openModal(html) { $("#modalBox").innerHTML = html; $("#modal").classList.add("open"); }
+function closeModal() { $("#modal").classList.remove("open"); $("#modalBox").innerHTML = ""; }
+$("#modal").addEventListener("click", e => { if (e.target.id === "modal") closeModal(); });
+
+function openSetup(thenSave) {
+  openModal(`<h3>ตั้งค่า Save (ทำครั้งเดียวต่อเครื่อง)</h3>
+    <div class="note">วางลิงก์ Web app ของ Google Sheet ส่วนตัว (ขึ้นต้นด้วย https://script.google.com/macros/s/ ...) ลิงก์นี้เก็บแค่ในเบราว์เซอร์เครื่องนี้</div>
+    <input id="saveUrlInput" type="text" autocomplete="off" spellcheck="false" placeholder="https://script.google.com/macros/s/.../exec">
+    <div class="row"><button class="primary" id="mSaveUrl">บันทึกการตั้งค่า</button><button id="mClearUrl">ลบการตั้งค่าเครื่องนี้</button><span class="spacer"></span><button id="mCancel">ปิด</button></div>`);
+  $("#saveUrlInput").value = getSaveUrl();
+  $("#mCancel").onclick = closeModal;
+  $("#mClearUrl").onclick = () => { localStorage.removeItem(SAVE_URL_KEY); closeModal(); toast("ลบการตั้งค่าแล้ว"); };
+  $("#mSaveUrl").onclick = () => {
+    const u = $("#saveUrlInput").value.trim();
+    if (!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(u)) { toast("ลิงก์ไม่ถูกต้อง ต้องลงท้ายด้วย /exec"); return; }
+    localStorage.setItem(SAVE_URL_KEY, u); closeModal(); toast("ตั้งค่าแล้ว");
+    if (thenSave) openSaveConfirm();
+  };
+}
+
+function saveData() {
+  return {
+    note: composeNote(),
+    cert: $("#certText").value.replace(/\s+$/, ""),
+    certDx: $("#certDx").value.trim(),
+    restDays: cert.rest || 0,
+    pt: cert.pt || 0
+  };
+}
+function openSaveConfirm() {
+  const d = saveData();
+  if (!d.note && !d.certDx && !d.restDays && !d.pt) return toast("ยังไม่มีข้อความ");
+  if (!getSaveUrl()) return openSetup(true);
+  const preview = (d.note ? d.note + "\n\n" : "") + "— ใบรับรองแพทย์ —\n" + d.cert + (d.certDx ? "\n\n— วินิจฉัย (ไทย) —\n" + d.certDx : "");
+  openModal(`<h3>ตรวจข้อความก่อนบันทึก</h3>
+    <div class="note">ทั้งหมดนี้จะถูกเก็บใน Google Sheet ส่วนตัวของโอม ตรวจว่าไม่มีชื่อ HN หรือเลขบัตรคนไข้</div>
+    <pre>${esc(preview)}</pre>
+    <div class="row"><button class="primary" id="mConfirm">ยืนยันบันทึก</button><span class="spacer"></span><button id="mCancel">ยกเลิก</button></div>`);
+  $("#mCancel").onclick = closeModal;
+  $("#mConfirm").onclick = async () => {
+    $("#mConfirm").disabled = true;
+    const payload = Object.assign({ v: 2, case: "clinic/" + (currentCase ? currentCase.id : ""), buttons: [...new Set(inserted)] }, d);
+    try {
+      await fetch(getSaveUrl(), { method: "POST", mode: "no-cors", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(payload) });
+      closeModal(); toast("ส่งบันทึกแล้ว");
+    } catch (e) {
+      closeModal(); toast("บันทึกไม่สำเร็จ เครื่องนี้อาจถูกบล็อก Google");
+    }
+  };
+}
+$("#btnSave").addEventListener("click", openSaveConfirm);
+$("#btnSaveSetup").addEventListener("click", () => openSetup(false));
+
+/* ---------- medical certificate ---------- */
+const TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const PT_CHOICES = [2, 4, 6, 8, 10];
+const REST_CHOICES = [1, 2, 3, 5, 7];
+const cert = { pt: 0, rest: 0, from: null };
+function ymd(d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); }
+function parseYmd(v) { const [y, m, d] = v.split("-").map(Number); return new Date(y, m - 1, d); }
+function thDate(d) { return d.getDate() + " " + TH_MON[d.getMonth()] + " " + (d.getFullYear() + 543); }
+function certCompose() {
+  let l1 = "มาตรวจรักษาจริง";
+  if (cert.pt > 0) l1 += " + ส่งทำกายภาพบำบัด " + cert.pt + " ครั้ง";
+  const out = [l1];
+  if (cert.rest > 0 && cert.from) {
+    const a = cert.from, b = new Date(a.getFullYear(), a.getMonth(), a.getDate() + cert.rest - 1);
+    if (cert.rest === 1) out.push("พักรักษาตัวเป็นเวลา 1 วัน ในวันที่ " + thDate(a));
+    else out.push("พักรักษาตัวเป็นเวลา " + cert.rest + " วัน ตั้งแต่วันที่ " + thDate(a) + " - " + thDate(b));
+  }
+  return out.join("\n");
+}
+function certRender() {
+  document.querySelectorAll("#ptOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.pt));
+  document.querySelectorAll("#restOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.rest));
+  $("#ptOff").classList.toggle("on", !cert.pt); $("#restOff").classList.toggle("on", !cert.rest);
+  $("#ptN").value = cert.pt && !PT_CHOICES.includes(cert.pt) ? cert.pt : "";
+  $("#restN").value = cert.rest && !REST_CHOICES.includes(cert.rest) ? cert.rest : "";
+  $("#restFrom").value = cert.from ? ymd(cert.from) : "";
+  $("#certText").value = certCompose();
+}
+function certReset() { cert.pt = 0; cert.rest = 0; cert.from = new Date(); $("#certDx").value = ""; certRender(); }
+function certBuild() {
+  for (const n of PT_CHOICES) { const b = document.createElement("button"); b.className = "small opt"; b.dataset.n = n; b.textContent = n; b.onclick = () => { cert.pt = n; certRender(); }; $("#ptOpts").appendChild(b); }
+  for (const n of REST_CHOICES) { const b = document.createElement("button"); b.className = "small opt"; b.dataset.n = n; b.textContent = n; b.onclick = () => { cert.rest = n; certRender(); }; $("#restOpts").appendChild(b); }
+  $("#ptOff").onclick = () => { cert.pt = 0; certRender(); };
+  $("#restOff").onclick = () => { cert.rest = 0; certRender(); };
+  $("#ptN").oninput = e => { cert.pt = Math.max(0, parseInt(e.target.value) || 0); $("#certText").value = certCompose(); certMark(); };
+  $("#restN").oninput = e => { cert.rest = Math.max(0, parseInt(e.target.value) || 0); $("#certText").value = certCompose(); certMark(); };
+  $("#restFrom").onchange = e => { if (e.target.value) { cert.from = parseYmd(e.target.value); certRender(); } };
+  $("#restToday").onclick = () => { cert.from = new Date(); certRender(); };
+  $("#restTomorrow").onclick = () => { const d = new Date(); cert.from = new Date(d.getFullYear(), d.getMonth(), d.getDate() + 1); certRender(); };
+  $("#btnDxCopy").onclick = async () => { const t = $("#certDx").value.trim(); if (!t) return toast("ยังไม่มีคำวินิจฉัย"); toast((await copyText(t)) ? "Copy วินิจฉัยแล้ว" : "Copy ไม่สำเร็จ"); };
+  $("#btnCertCopy").onclick = async () => { const t = $("#certText").value.replace(/\s+$/, ""); toast((await copyText(t)) ? "Copy ใบรับรองแพทย์แล้ว" : "Copy ไม่สำเร็จ"); };
+  certReset();
+}
+function certMark() {
+  document.querySelectorAll("#ptOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.pt));
+  document.querySelectorAll("#restOpts .opt").forEach(b => b.classList.toggle("on", +b.dataset.n === cert.rest));
+  $("#ptOff").classList.toggle("on", !cert.pt); $("#restOff").classList.toggle("on", !cert.rest);
+}
+
+/* ---------- stats: month, case, button ids, safety yes/no. Never the note text. ---------- */
+function loadStats() { try { return JSON.parse(localStorage.getItem(STATS_KEY)) || []; } catch (e) { return []; } }
+function saveStats(a) { try { localStorage.setItem(STATS_KEY, JSON.stringify(a.slice(-5000))); } catch (e) {} }
+function logUse() {
+  const d = new Date(), a = loadStats();
+  a.push({ mo: d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"), k: currentCase ? currentCase.id : null, s: [...new Set(inserted)], safe: hasSafety() });
+  saveStats(a);
+}
+function labelOf(id) { for (const k in SNIPPETS) { const f = SNIPPETS[k].find(x => x.id === id); if (f) return f.label + " (" + k + ")"; } return id; }
+function renderStats() {
+  const a = loadStats(), body = $("#statsBody");
+  if (!a.length) { body.innerHTML = '<p class="note">ยังไม่มีข้อมูล จะเริ่มนับเมื่อกด Copy</p>'; return; }
+  const byCase = {}, bySn = {}; let safe = 0;
+  for (const r of a) { const k = r.k || "(ไม่ได้เลือกเคส)"; byCase[k] = (byCase[k] || 0) + 1; for (const id of r.s) bySn[id] = (bySn[id] || 0) + 1; if (r.safe) safe++; }
+  const caseName = id => (CASES.find(c => c.id === id) || { name: id }).name;
+  let h = `<p>โน้ตทั้งหมด ${a.length} ครั้ง · มีคำแนะนำอาการที่ต้องกลับมา ${safe} ครั้ง (${Math.round(100 * safe / a.length)}%)</p>`;
+  h += "<table><tr><th>เคส</th><th>ครั้ง</th><th style='width:40%'></th></tr>";
+  for (const [k, n] of Object.entries(byCase).sort((p, q) => q[1] - p[1]))
+    h += `<tr><td>${esc(caseName(k))}</td><td>${n}</td><td><div class="bar" style="width:${Math.round(100 * n / a.length)}%"></div></td></tr>`;
+  h += "</table><table><tr><th>ปุ่ม</th><th>ครั้ง</th><th style='width:40%'></th></tr>";
+  for (const [id, n] of Object.entries(bySn).sort((p, q) => q[1] - p[1]))
+    h += `<tr><td>${esc(labelOf(id))}</td><td>${n}</td><td><div class="bar" style="width:${Math.round(100 * n / a.length)}%"></div></td></tr>`;
+  body.innerHTML = h + "</table>";
+}
+$("#btnStats").addEventListener("click", () => { const s = $("#stats"); s.classList.toggle("open"); if (s.classList.contains("open")) { renderStats(); s.scrollIntoView({ behavior: "smooth" }); } });
+$("#btnExport").addEventListener("click", () => {
+  const blob = new Blob([JSON.stringify(loadStats(), null, 1)], { type: "application/json" });
+  const l = document.createElement("a"); l.href = URL.createObjectURL(blob); l.download = "template-stats.json"; l.click();
+});
+$("#btnResetStats").addEventListener("click", () => { localStorage.removeItem(STATS_KEY); renderStats(); toast("ล้างสถิติแล้ว"); });
+
+/* wipe the note when leaving / restoring the page */
+window.addEventListener("pagehide", () => { clearAll(); closeModal(); certReset(); });
+window.addEventListener("pageshow", e => { if (e.persisted) clearAll(); });
+
+/* ---------- lock screen ----------
+   LOCK_CODE = "salt:hash" made by the ตั้งรหัส button (PBKDF2-SHA256). Empty = no lock.
+   The password itself is never stored here. */
+const LOCK_CODE = "GYpwEENngrXzYfYTr7kbRg==:dO360JiQ/zKm0l9abXUKpurLw3y38cuErSpzBJL0VJM=";
+const LOCK_KEY = "unlock-v1";
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+async function pwHash(pw, saltB64) {
+  const salt = Uint8Array.from(atob(saltB64), c => c.charCodeAt(0));
+  const key = await crypto.subtle.importKey("raw", new TextEncoder().encode(pw), "PBKDF2", false, ["deriveBits"]);
+  return b64(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt, iterations: 300000 }, key, 256));
+}
+// unlock lasts only for this tab: closing the tab/browser, pressing ออกจากระบบ, or 15 min idle locks again
+const IDLE_MS = 15 * 60 * 1000;
+let idleTimer = null;
+try { localStorage.removeItem(LOCK_KEY); } catch (e) {}   // forget old per-device unlock
+function isUnlocked() { try { return sessionStorage.getItem(LOCK_KEY) === LOCK_CODE; } catch (e) { return false; } }
+function lockNow(msg) {
+  try { sessionStorage.removeItem(LOCK_KEY); } catch (e) {}
+  clearAll(); setCase(null); certReset(); closeModal();
+  const st = $("#stats"); if (st) st.classList.remove("open");
+  $("#lockMsg").textContent = msg || "";
+  $("#lock").classList.add("show"); setTimeout(() => $("#lockPw").focus(), 50);
+}
+function resetIdle() {
+  if (!LOCK_CODE) return;
+  clearTimeout(idleTimer);
+  idleTimer = setTimeout(() => lockNow("ล็อกอัตโนมัติ เพราะไม่ได้ใช้งาน 15 นาที"), IDLE_MS);
+}
+function lockInit() {
+  if (!LOCK_CODE) return;
+  $("#btnLockSetup").textContent = "🔑 เปลี่ยนรหัส";
+  $("#btnLogout").style.display = "";
+  $("#btnLogout").addEventListener("click", () => lockNow("ออกจากระบบแล้ว ข้อความถูกล้างหมดแล้ว"));
+  ["click", "keydown", "mousemove", "touchstart", "scroll"].forEach(ev => document.addEventListener(ev, resetIdle, { passive: true }));
+  $("#lockForm").addEventListener("submit", async e => {
+    e.preventDefault();
+    const [salt, hash] = LOCK_CODE.split(":");
+    $("#lockMsg").textContent = "กำลังตรวจ…";
+    if (await pwHash($("#lockPw").value, salt) === hash) {
+      try { sessionStorage.setItem(LOCK_KEY, LOCK_CODE); } catch (e) {}
+      $("#lock").classList.remove("show"); $("#lockPw").value = ""; $("#lockMsg").textContent = ""; resetIdle();
+    } else { $("#lockMsg").textContent = "รหัสไม่ถูกต้อง"; $("#lockPw").select(); }
+  });
+  if (isUnlocked()) resetIdle();
+  else { $("#lock").classList.add("show"); setTimeout(() => $("#lockPw").focus(), 50); }
+}
+$("#btnLockSetup").addEventListener("click", () => {
+  openModal(`<h3>ตั้งรหัสใหม่</h3>
+    <div class="note">ใช้รหัสใหม่ที่ไม่ได้ใช้กับบัญชีอื่น หน้าเว็บจะสร้าง "โค้ดรหัส" ให้ส่งให้ Claude โค้ดนี้ไม่ใช่ตัวรหัส</div>
+    <input type="password" id="pw1" autocomplete="new-password" placeholder="รหัส (อย่างน้อย 6 ตัว)">
+    <input type="password" id="pw2" autocomplete="new-password" placeholder="พิมพ์รหัสอีกครั้ง">
+    <div class="row"><button class="primary" id="mMakeCode">สร้างโค้ดรหัส</button><span class="spacer"></span><button id="mCancel">ปิด</button></div>
+    <pre id="codeOut" style="display:none"></pre>`);
+  $("#mCancel").onclick = closeModal;
+  $("#mMakeCode").onclick = async () => {
+    const a = $("#pw1").value, b = $("#pw2").value;
+    if (a.length < 6) return toast("รหัสต้องมีอย่างน้อย 6 ตัว");
+    if (a !== b) return toast("รหัสสองช่องไม่ตรงกัน");
+    const salt = b64(crypto.getRandomValues(new Uint8Array(16)));
+    const code = salt + ":" + await pwHash(a, salt);
+    $("#pw1").value = $("#pw2").value = "";
+    $("#codeOut").style.display = "block"; $("#codeOut").textContent = code;
+    toast((await copyText(code)) ? "Copy โค้ดรหัสแล้ว ส่งให้ Claude ได้เลย" : "เลือกโค้ดแล้วกด Ctrl+C");
+  };
+});
+build();
+certBuild();
+lockInit();
+</script>
+</body>
+</html>
