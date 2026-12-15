@@ -88,6 +88,8 @@
   <h1>Medical Record</h1>
   <div class="spacer"></div>
   <a href="clinic.html" class="cliplink" style="color:#1a7f37;border-color:#1a7f37">🏥 Clinic Medical Record →</a>
+  <span id="tplInfo" class="note" style="font-size:12px"></span>
+  <a href="edit.html?page=hosp" class="cliplink" id="editLink">✏️ แก้แม่แบบ</a>
   <a href="clip.html" target="_blank" rel="noopener" class="cliplink">ฝากข้ามเครื่อง ↗</a>
   <button id="btnLockSetup" class="small">🔒 ตั้งรหัส</button>
   <button id="btnLogout" class="small" style="display:none;border-color:#c62828;color:#c62828">ออกจากระบบ</button>
@@ -110,6 +112,8 @@
     <div class="row">
       <button id="btnCopy" class="primary">Copy ทั้งหมด</button>
       <span class="note">บรรทัดที่ว่างจะไม่ถูก copy</span>
+      <span class="spacer"></span>
+      <button id="btnAsCase" class="small" title="เอาโน้ตนี้ไปทำเป็นปุ่มเคสใหม่ในหน้าแก้แม่แบบ">➕ ทำโน้ตนี้เป็นเคสใหม่</button>
     </div>
     <div id="cert">
       <h3>การวินิจฉัย (ภาษาไทย) สำหรับใบรับรองแพทย์</h3>
@@ -158,202 +162,21 @@
 </form></div>
 <div id="modal"><div class="box" id="modalBox"></div></div>
 
+<script src="tpl-data.js"></script>
 <script>
-/* =====================================================================
-   ข้อมูลแม่แบบ (แก้ / เพิ่มได้ตรงนี้)
-
-   ตัวแทนในข้อความ (เติมจากแถว "ข้าง + อวัยวะ" ด้านบน):
-     {S} = Rt / Lt / both     {P} = อวัยวะภาษาอังกฤษ เช่น foot
-     {ST} = ขวา / ซ้าย        {PT} = อวัยวะภาษาไทย เช่น เท้า
-     {}  = ตัวเลือกของปุ่ม (opts)
-   SECTIONS : บรรทัดของโน้ต  prefix = คำนำหน้า, join = ตัวเชื่อมเมื่อกดหลายปุ่ม
-   SNIPPETS : ปุ่ม  last = อยู่ท้ายบรรทัดเสมอ, replace = แทนของเดิมที่ขึ้นต้นเหมือนกัน,
-              whole = แทนทั้งบรรทัด, safety = คำแนะนำความปลอดภัย
-   PREFILL  : ข้อความที่ใส่ไว้ตั้งแต่เปิดหน้า
-   CASES    : เคสกดทีเดียว  fill = ข้อความแต่ละส่วน, dx = วินิจฉัยไทย, rest = วันพัก,
-              op = ใส่ "ได้รับการผ่าตัดดามกระดูก", part/side = ค่าเริ่มต้นถ้ายังไม่ได้เลือก
-   ===================================================================== */
-const SECTIONS = [
-  { id: "hx",   th: "ประวัติ",          en: "History",            prefix: "",          join: " " },
-  { id: "pe",   th: "ตรวจร่างกาย",     en: "PE",                 prefix: "PE : ",     join: ", " },
-  { id: "film", th: "ภาพรังสี",         en: "Film",               prefix: "Film : ",   join: ", " },
-  { id: "imp",  th: "วินิจฉัย",         en: "Imp",                prefix: "Imp : ",    join: ", " },
-  { id: "tx",   th: "ยา / หัตถการ",     en: "Medication",         prefix: "",          join: "\n" },
-  { id: "adv",  th: "คำแนะนำ",         en: "Advice",             prefix: "Advice ",   join: " + " },
-  { id: "fu",   th: "นัด",              en: "F/U",                prefix: "",          join: " + " }
-];
-const SIDE_OPTS = [ { en: "Rt", th: "ขวา" }, { en: "Lt", th: "ซ้าย" }, { en: "both", th: "ทั้งสองข้าง" } ];
-const PART_OPTS = [
-  { en: "knee", th: "เข่า" }, { en: "ankle", th: "ข้อเท้า" }, { en: "foot", th: "เท้า" }, { en: "big toe", th: "นิ้วหัวแม่เท้า" },
-  { en: "hip", th: "สะโพก" }, { en: "shoulder", th: "ไหล่" }, { en: "clavicle", th: "ไหปลาร้า" }, { en: "elbow", th: "ศอก" },
-  { en: "forearm", th: "แขน" }, { en: "wrist", th: "ข้อมือ" }, { en: "hand", th: "มือ" }, { en: "finger", th: "นิ้วมือ" }
-];
-const SIDES = ["Rt", "Lt"];
-const SIDES3 = ["Rt", "Lt", "both"];
-
-const SNIPPETS = {
-  hx: [
-    { id: "hx-pain",    grp: "อวัยวะที่เลือก", label: "ปวด (อวัยวะที่เลือก)", text: "ปวด{PT}{ST}" },
-    { id: "hx-swell",   grp: "อวัยวะที่เลือก", label: "บวม", text: "บวม" },
-    { id: "hx-acc",     grp: "อวัยวะที่เลือก", label: "อุบัติเหตุ", text: "อุบัติเหตุ{}", opts: ["ล้ม", "กระแทก", "บิด", "ของหนักทับ"] },
-    { id: "hx-cantmove",grp: "อวัยวะที่เลือก", label: "ขยับไม่ได้", text: "ขยับไม่ได้" },
-    { id: "hx-ud",      grp: "โรคประจำตัว", label: "U/D", text: "U/D : {}", opts: ["DM, HT, DLP", "HT", "DM", "DLP", "ไม่มี"] },
-    { id: "hx-back",    grp: "อาการหลัก", label: "ปวดหลัง", text: "ปวดหลัง" },
-    { id: "hx-rad",     grp: "อาการหลัก", label: "ร้าวลงขา", text: "ร้าวลงขา{}", opts: SIDES3 },
-    { id: "hx-neck",    grp: "อาการหลัก", label: "ปวดคอบ่าไหล่", text: "ปวดคอบ่าไหล่" },
-    { id: "hx-dur",     grp: "ระยะเวลา", label: "เป็นมา", text: "{}", opts: ["2 วัน", "3 วัน", "1 wk", "2 wk", "1 mo", "2 เดือน", "3 เดือน", "6 เดือน"] },
-    { id: "hx-onoff",   grp: "ลักษณะ", label: "เป็นๆหายๆ", text: "เป็นๆหายๆ" },
-    { id: "hx-worse",   grp: "ลักษณะ", label: "เป็นมากขึ้น", text: "เป็นมากขึ้น" },
-    { id: "hx-better",  grp: "ลักษณะ", label: "อาการดีขึ้น", text: "วันนี้อาการดีขึ้น" },
-    { id: "hx-walk",    grp: "ลักษณะ", label: "เดินเยอะ", text: "เดินเยอะ" },
-    { id: "hx-never",   grp: "เคยรักษา", label: "ไม่เคยรักษาที่ใด", text: "ไม่เคยรักษาที่ใด" },
-    { id: "hx-self",    grp: "เคยรักษา", label: "ซื้อยากินเอง", text: "ซื้อยากินเอง" },
-    { id: "hx-thai",    grp: "เคยรักษา", label: "เคยรักษาแผนไทย", text: "เคยรักษาแพทย์แผนไทย อาการดีขึ้นบางส่วน" },
-    { id: "hx-gaba",    grp: "เคยรักษา", label: "เคยกิน Gabapentin ดี", text: "เคยกิน Gabapentin(300) แล้วดี" },
-    { id: "hx-hnp",     grp: "โรคเดิม", label: "เป็นหมอนรองกระดูก", text: "เป็นหมอนรองกระดูกอยู่แล้ว" },
-    { id: "hx-known",   grp: "หลังผ่าตัด", label: "Known case S/P ORIF", text: "Known case : Closed fracture ... {S} {P} S/P ORIF with ..." },
-    { id: "hx-wound",   grp: "หลังผ่าตัด", label: "แผลดี", text: "วันนี้ แผลดี" }
-  ],
-  pe: [
-    { id: "pe-tend",    grp: "อวัยวะที่เลือก", label: "tenderness", text: "tenderness at {S} {P}" },
-    { id: "pe-tsw",     grp: "อวัยวะที่เลือก", label: "tenderness + swelling", text: "tenderness and swelling {S} {P}" },
-    { id: "pe-mswell",  grp: "อวัยวะที่เลือก", label: "marked swelling", text: "marked swelling" },
-    { id: "pe-limit",   grp: "อวัยวะที่เลือก", label: "limit ROM due to pain", text: "limit ROM due to pain" },
-    { id: "pe-full",    grp: "อวัยวะที่เลือก", label: "full ROM", text: "full ROM" },
-    { id: "pe-nv",      grp: "อวัยวะที่เลือก", label: "distal NV intact", text: "distal NV intact" },
-    { id: "pe-noecc",   grp: "อวัยวะที่เลือก", label: "no ecchymosis", text: "no ecchymosis" },
-    { id: "pe-gait",    grp: "อวัยวะที่เลือก", label: "antalgic gait", text: "antalgic gait" },
-    { id: "pe-wnl",     grp: "ทั่วไป", label: "WNL", text: "WNL" },
-    { id: "pe-noweak",  grp: "ทั่วไป", label: "no weakness", text: "no weakness" },
-    { id: "pe-wound",   grp: "ทั่วไป", label: "good wound", text: "good wound" },
-    { id: "pe-rom",     grp: "ทั่วไป", label: "ROM F/E", text: "F , extend " },
-    { id: "pe-tlb",     grp: "หลัง คอ", label: "tender lower back", text: "tenderness at lower back" },
-    { id: "pe-nonnd",   grp: "หลัง คอ", label: "no neurological deficit", text: "no neurological deficit" },
-    { id: "pe-slrneg",  grp: "หลัง คอ", label: "SLRT -ve both", text: "SLRT -ve both" },
-    { id: "pe-slrpos",  grp: "หลัง คอ", label: "SLRT +ve", text: "SLRT +ve {} leg", opts: SIDES },
-    { id: "pe-slrpm",   grp: "หลัง คอ", label: "SLRT +-", text: "SLRT +- {} leg", opts: SIDES },
-    { id: "pe-tp",      grp: "หลัง คอ", label: "trigger point upper trapezius", text: "trigger point at {S} upper trapezius, pain on stretching" },
-    { id: "pe-spur",    grp: "หลัง คอ", label: "spurling -ve", text: "spurling -ve" },
-    { id: "pe-dq",      grp: "มือ ข้อมือ", label: "tender DQ", text: "tenderness at DQ area" },
-    { id: "pe-fink",    grp: "มือ ข้อมือ", label: "Finkelstein +ve", text: "Finkelstein +ve" },
-    { id: "pe-mass",    grp: "มือ ข้อมือ", label: "mass movable", text: "mass at dorsal side of {S} {P}  cm, movable, no skin abnormality" },
-    { id: "pe-swell",   grp: "เข่า", label: "swelling warmth", text: "mild swelling and warmth, no redness" },
-    { id: "pe-ballot",  grp: "เข่า", label: "ballotment", text: "ballotment {}", opts: ["-ve", "+-", "+ve"] }
-  ],
-  film: [
-    { id: "fi-nofx",    label: "no fracture seen", text: "no fracture seen" },
-    { id: "fi-fx",      label: "fracture (อวัยวะที่เลือก)", text: "fracture ... {S} {P}" },
-    { id: "fi-align",   label: "good alignment", text: "good alignment" },
-    { id: "fi-ls",      label: "L-S spine", text: "L-S spine : no spondylosis, no spondylolisthesis" },
-    { id: "fi-lord",    label: "loss of lordosis", text: "loss of spinal lordosis" },
-    { id: "fi-spond",   label: "spondylosis LS", text: "spondylosis LS spine" },
-    { id: "fi-oa",      label: "OA knee stage", text: "OA both knees stage {}", opts: ["I", "II", "III", "IV"] },
-    { id: "fi-none",    label: "ไม่ได้ film", text: "-", whole: true }
-  ],
-  imp: [
-    { id: "im-cont",    grp: "อวัยวะที่เลือก", label: "contusion", text: "contusion at {S} {P}" },
-    { id: "im-sprain",  grp: "อวัยวะที่เลือก", label: "sprain", text: "{S} {P} sprain" },
-    { id: "im-fx",      grp: "อวัยวะที่เลือก", label: "Closed fracture", text: "Closed fracture ... {S} {P}" },
-    { id: "im-ofx",     grp: "อวัยวะที่เลือก", label: "Open fracture", text: "Open fracture ... {S} {P}" },
-    { id: "im-postop",  grp: "อวัยวะที่เลือก", label: "S/P ORIF", text: "S/P ORIF {S} {P} ..." },
-    { id: "im-gang",    grp: "อวัยวะที่เลือก", label: "Ganglion cyst", text: "Ganglion cyst {S} {P}" },
-    { id: "im-strain",  grp: "หลัง คอ", label: "LBP muscle origin", text: "Low back pain (muscle origin)" },
-    { id: "im-hnp",     grp: "หลัง คอ", label: "suspected HNP", text: "suspected HNP" },
-    { id: "im-mps",     grp: "หลัง คอ", label: "MPS", text: "MPS {S} shoulder (myofascial pain syndrome)" },
-    { id: "im-dq",      grp: "มือ ศอก", label: "De Quervain", text: "De Quervain {} wrist", opts: SIDES },
-    { id: "im-te",      grp: "มือ ศอก", label: "tennis elbow", text: "tennis elbow {}", opts: SIDES },
-    { id: "im-trig",    grp: "มือ ศอก", label: "Trigger finger", text: "Trigger ... grade ... {S} hand" },
-    { id: "im-oa",      grp: "เข่า", label: "OA knee", text: "OA {} knee", opts: SIDES3 },
-    { id: "im-acute",   grp: "เข่า", label: "with acute inflammation", text: "with acute inflammation" }
-  ],
-  tx: [
-    { id: "tx-med",     grp: "ยา", label: "Medication", text: "Medication" },
-    { id: "tx-nomed",   grp: "ยา", label: "no medication", text: "no medication", whole: true },
-    { id: "tx-old",     grp: "ยา", label: "มียาเดิมแล้ว", text: "มียาเดิมแล้ว", whole: true },
-    { id: "tx-tria",    grp: "หัตถการ", label: "Inject DQ Triamcinolone", text: "Injection {} DQ with Triamcinolone 10mg 1:1", opts: SIDES },
-    { id: "tx-inj",     grp: "หัตถการ", label: "Injection TA", text: "Injection ... with TA 10mg 1:1" },
-    { id: "tx-cast",    grp: "หัตถการ", label: "on", text: "on {}", opts: ["slab", "cast", "Thumb spica cast", "arm sling"] },
-    { id: "tx-or",      grp: "หัตถการ", label: "Set OR", text: "Set OR for ... {S} {P}" },
-    { id: "tx-tt",      grp: "หัตถการ", label: "TT booster IM", text: "TT booster IM" },
-    { id: "tx-ct",      grp: "ส่งต่อ ตรวจเพิ่ม", label: "CT", text: "CT {S} {P} NC" },
-    { id: "tx-consult", grp: "ส่งต่อ ตรวจเพิ่ม", label: "Consult", text: "Consult ... เรื่อง" },
-    { id: "tx-pt",      grp: "ส่งต่อ ตรวจเพิ่ม", label: "ส่งกายภาพ", text: "ส่งกายภาพบำบัด {} ครั้ง เรื่อง", opts: ["4", "6", "8"] }
-  ],
-  adv: [
-    { id: "ad-rice",    label: "RICE", text: "RICE" },
-    { id: "ad-eb",      label: "พัน EB", text: "พัน EB" },
-    { id: "ad-use",     label: "การใช้งาน", text: "การใช้งาน" },
-    { id: "ad-ex",      label: "exercise", text: "exercise" },
-    { id: "ad-str",     label: "stretching exercise", text: "stretching exercise" },
-    { id: "ad-beh",     label: "ปรับพฤติกรรม", text: "ปรับพฤติกรรม" },
-    { id: "ad-wt",      label: "ลดน้ำหนัก", text: "ลดน้ำหนัก" },
-    { id: "ad-stiff",   label: "ระวังข้อติด", text: "ระวังข้อติด" },
-    { id: "ad-nowb",    label: "ห้ามลงน้ำหนัก", text: "ห้ามลงน้ำหนักก่อน รอกระดูกติด" },
-    { id: "ad-plan",    label: "แนวทางการรักษาและแผน", text: "แนวทางการรักษาและแผน" },
-    { id: "ad-prog",    label: "Prognosis + ความเสี่ยง", text: "Prognosis ของโรค + ความเสี่ยงในอนาคต + แนวทางการรักษา" },
-    { id: "ad-pt",      label: "กายภาพ งอเหยียด สอนแล้ว", text: "กายภาพ งอเหยียด สอนแล้ว" },
-    { id: "ad-detail",  label: "แนะนำอย่างละเอียด", text: "แนะนำอย่างละเอียด", last: true }
-  ],
-  fu: [
-    { id: "fu-when",    label: "F/U ดูอาการ", text: "F/U {} ดูอาการ", opts: ["2 wk", "1 mo", "3 mo", "6 mo", "PRN"], replace: /^F\/U .*ดูอาการ$/, first: true },
-    { id: "fu-film",    label: "+ film (อวัยวะที่เลือก)", text: "film {S} {P} AP, lateral" },
-    { id: "fu-rf",      label: "+ advice อาการที่ต้องกลับมา", safety: true, text: "advice อาการที่ต้องกลับมาพบก่อน", last: true },
-    { id: "fu-none",    label: "no F/U", safety: true, text: "no F/U + advice อาการที่ต้องกลับมาพบแพทย์", whole: true }
-  ]
-};
-
-const PREFILL = {
-  tx: "Medication",
-  adv: "Advice แนะนำอย่างละเอียด",
-  fu: "F/U 2 wk ดูอาการ + advice อาการที่ต้องกลับมาพบก่อน"
-};
-
-const DX_TH = [
-  { id: "dx-fx",     label: "กระดูกหัก", text: "กระดูก{PT}{ST}หัก จากอุบัติเหตุ" },
-  { id: "dx-lig",    label: "เอ็นอักเสบ บาดเจ็บ", text: "เอ็น{PT}{ST}อักเสบ บาดเจ็บ จากอุบัติเหตุ" },
-  { id: "dx-cont",   label: "ฟกช้ำ", text: "ฟกช้ำที่{PT}{ST} จากอุบัติเหตุ" },
-  { id: "dx-lbp",    label: "กล้ามเนื้อหลังอักเสบ", text: "กล้ามเนื้อหลังส่วนล่างอักเสบ" },
-  { id: "dx-mps",    label: "กล้ามเนื้อบ่าอักเสบ", text: "กล้ามเนื้อบ่า{ST}อักเสบ" }
-];
-
-const CASES = [
-  { id: "cont", name: "ฟกช้ำ", dx: "dx-cont", fill: {
-      hx: "อุบัติเหตุ ปวด บวม{PT}{ST}", pe: "PE : tenderness and swelling {S} {P}", film: "Film : no fracture seen",
-      imp: "Imp : contusion at {S} {P}", adv: "Advice RICE + พัน EB + แนะนำอย่างละเอียด" } },
-  { id: "sprain", name: "ข้อแพลง/เอ็นบาดเจ็บ", dx: "dx-lig", rest: 3, fill: {
-      hx: "ปวด{PT}{ST}", pe: "PE : tenderness at {S} {P} + limit full ROM due to pain", film: "Film : no fracture seen",
-      imp: "Imp : {S} {P} sprain", adv: "Advice RICE + พัน EB + แนะนำอย่างละเอียด" } },
-  { id: "fx", name: "กระดูกหัก (ไม่ผ่าตัด)", dx: "dx-fx", rest: 15, fill: {
-      hx: "อุบัติเหตุ ปวด{PT}{ST} ขยับไม่ได้", pe: "PE : tenderness at {S} {P}, distal NV intact", film: "Film : fracture ... {S} {P}",
-      imp: "Imp : Closed fracture ... {S} {P}", tx: "Medication\non slab", adv: "Advice RICE + การใช้งาน + แนะนำอย่างละเอียด",
-      fu: "F/U 2 wk ดูอาการ + film {S} {P} AP, lateral + advice อาการที่ต้องกลับมาพบก่อน" } },
-  { id: "postop", name: "หลังผ่าตัด F/U", dx: "dx-fx", rest: 15, op: true, fill: {
-      hx: "Known case : Closed fracture ... {S} {P} S/P ORIF with ... วันนี้ แผลดี", pe: "PE : good wound", film: "Film : good alignment",
-      imp: "Imp : S/P ORIF {S} {P}", adv: "Advice การใช้งาน + แนะนำอย่างละเอียด", fu: "F/U 2 wk + film {S} {P} AP, lateral" } },
-  { id: "lbp", name: "ปวดหลัง", noPart: true, dx: "dx-lbp", fill: {
-      hx: "ปวดหลัง ... เดือน ใช้งานแล้วปวด", pe: "PE : tenderness at lower back, no neurological deficit, SLRT -ve both",
-      film: "Film : L-S spine : no spondylosis, no spondylolisthesis", imp: "Imp : Low back pain (muscle origin)",
-      adv: "Advice exercise + ปรับพฤติกรรม + stretching exercise + แนะนำอย่างละเอียด", fu: "F/U 3 mo ดูอาการ + advice อาการที่ต้องกลับมาพบก่อน" } },
-  { id: "mps", name: "คอบ่าไหล่ MPS", part: "shoulder", dx: "dx-mps", fill: {
-      hx: "ปวดคอบ่าไหล่ เป็นๆหายๆ", pe: "PE : trigger point at {S} upper trapezius, pain on stretching, spurling -ve",
-      imp: "Imp : MPS {S} shoulder (myofascial pain syndrome)", adv: "Advice stretching exercise + ปรับพฤติกรรม + แนะนำอย่างละเอียด" } },
-  { id: "gang", name: "Ganglion", part: "wrist", fill: {
-      hx: "ก้อนที่{PT} ... เดือน ยุบได้", pe: "PE : mass at dorsal side of {S} {P}  cm, movable, no skin abnormality",
-      imp: "Imp : Ganglion cyst {S} {P}", tx: "no medication", adv: "Advice Prognosis ของโรค + ความเสี่ยงในอนาคต + แนวทางการรักษา",
-      fu: "no F/U + advice อาการที่ต้องกลับมาพบแพทย์" } },
-  { id: "trig", name: "นิ้วล็อก ฉีดยา", part: "hand", fill: {
-      hx: "Trigger ... grade ... {S} hand", imp: "Imp : Trigger ... {S} hand", tx: "Injection ... with TA 10mg 1:1\nMedication",
-      adv: "Advice การใช้งาน + แนะนำอย่างละเอียด", fu: "F/U 1 mo ดูอาการ + advice อาการที่ต้องกลับมาพบก่อน" } },
-  { id: "dq", name: "ข้อมือ DQ", part: "wrist", fill: {
-      hx: "ปวดข้อมือ{ST} ... เดือน", pe: "PE : tenderness at DQ area, Finkelstein +ve", imp: "Imp : De Quervain {S} wrist",
-      tx: "Medication\nInjection {S} DQ with Triamcinolone 10mg 1:1", adv: "Advice การใช้งาน + แนะนำอย่างละเอียด",
-      fu: "F/U 1 mo ดูอาการ + advice อาการที่ต้องกลับมาพบก่อน" } },
-  { id: "knee", name: "เข่า OA", part: "knee", fill: {
-      hx: "ปวดเข่า{ST} ... เดินเยอะ", pe: "PE : mild swelling and warmth, no redness", film: "Film : OA both knees stage II",
-      imp: "Imp : OA {S} knee", adv: "Advice stretching exercise + ปรับพฤติกรรม + ลดน้ำหนัก + แนะนำอย่างละเอียด",
-      fu: "F/U 1 mo ดูอาการ + advice อาการที่ต้องกลับมาพบก่อน" } }
-];
-/* ===================================================================== */
+/* แม่แบบ: โหลดจาก Google Sheet ของเจ้าของ (แก้ได้ที่หน้า edit.html) ถ้าโหลดไม่ได้ใช้ชุดที่เก็บในเครื่อง หรือชุดตั้งต้นใน tpl-data.js
+   ตัวแทนในข้อความ: {S} Rt/Lt/both · {P} อวัยวะอังกฤษ · {ST} ขวา/ซ้าย · {PT} อวัยวะไทย · {} ตัวเลือกของปุ่ม */
+const PAGE_KEY = "hosp";
+const { SECTIONS, SIDE_OPTS, PART_OPTS } = window.TPL;
+let SNIPPETS = {}, PREFILL = {}, DX_TH = [], CASES = [];
+let built = false;
+function validTpl(d) { return !!d && typeof d === "object" && d.snippets && typeof d.snippets === "object" && Array.isArray(d.cases) && Array.isArray(d.dx) && d.prefill && typeof d.prefill === "object"; }
+function useTemplates(d) {
+  SNIPPETS = {}; for (const s of SECTIONS) SNIPPETS[s.id] = (d.snippets[s.id] || []).filter(x => x && x.label && typeof x.text === "string");
+  PREFILL = {}; for (const s of SECTIONS) if (d.prefill[s.id]) PREFILL[s.id] = String(d.prefill[s.id]);
+  DX_TH = d.dx.filter(x => x && x.label && typeof x.text === "string");
+  CASES = d.cases.filter(c => c && c.name && c.fill && typeof c.fill === "object");
+}
 
 const STATS_KEY = "tpl-stats-v4";
 const $ = s => document.querySelector(s);
@@ -373,7 +196,7 @@ function fillTok(t, k) {
   return t.replace(/\{S\}/g, k.S).replace(/\{P\}/g, k.P).replace(/\{ST\}/g, k.ST).replace(/\{PT\}/g, k.PT).replace(/ {2,}(?=\S)/g, m => m.length > 2 ? "  " : m);
 }
 // when side/part changes, rewrite what was already filled in the note
-function retok(oldK, newK) {
+function makeSub(oldK, newK) {
   const pairs = [];
   pairs.push([oldK.S + " " + oldK.P, newK.S + " " + newK.P]);
   pairs.push([oldK.PT + oldK.ST, newK.PT + newK.ST]);
@@ -389,6 +212,10 @@ function retok(oldK, newK) {
     }
     return v;
   };
+  return sub;
+}
+function retok(oldK, newK) {
+  const sub = makeSub(oldK, newK);
   for (const s of SECTIONS) { lines[s.id].value = sub(lines[s.id].value); grow(lines[s.id]); }
   $("#certDx").value = sub($("#certDx").value);
   certRender();
@@ -430,6 +257,7 @@ function build() {
     $("#dxChips").appendChild(b);
   }
   $("#opToggle").onclick = () => { cert.op = !cert.op; certRender(); };
+  built = true;
   prefill();
   renderPalettes();
 }
@@ -490,7 +318,7 @@ function insert(sec, sn, text, el) {
     toast("มีอยู่แล้ว"); ta.focus(); return;
   } else {
     let list = parts;
-    if (sn.replace) list = list.filter(p => !sn.replace.test(p.trim()));
+    if (sn.replace) { let rx = null; try { rx = new RegExp(sn.replace); } catch (e) {} if (rx) list = list.filter(p => !rx.test(p.trim())); }
     const lastTexts = Object.values(SNIPPETS).flat().filter(x => x.last).map(x => x.text);
     if (sn.first) list.unshift(text);
     else if (sn.last) list.push(text);
@@ -513,7 +341,7 @@ function grow(ta) { ta.style.height = "auto"; ta.style.height = ta.scrollHeight 
 
 function applyCase(c) {
   currentCase = c;
-  if (c.part) pick.part = PART_OPTS.findIndex(p => p.en === c.part);
+  if (c.part) { const i = PART_OPTS.findIndex(p => p.en === c.part); if (i >= 0) pick.part = i; }
   if (c.noPart) pick.part = null;
   markPick();
   const k = tok();
@@ -521,8 +349,9 @@ function applyCase(c) {
     const v = c.fill[s.id] != null ? c.fill[s.id] : (PREFILL[s.id] || "");
     lines[s.id].value = fillTok(v, k); grow(lines[s.id]);
   }
-  if (c.dx) $("#certDx").value = fillTok(DX_TH.find(d => d.id === c.dx).text, k);
-  cert.rest = c.rest || 0; cert.op = !!c.op; certRender();
+  const dxT = c.dxText || (c.dx && (DX_TH.find(d => d.id === c.dx) || {}).text);
+  if (dxT) $("#certDx").value = fillTok(dxT, k);
+  cert.rest = Math.max(0, parseInt(c.rest) || 0); cert.op = !!c.op; certRender();
   inserted = ["case-" + c.id];
   document.querySelectorAll(".case").forEach(b => b.classList.toggle("on", b.dataset.id === c.id));
   renderPalettes(); checkSafety();
@@ -540,6 +369,7 @@ function hasSafety() {
   return inserted.some(id => ids.includes(id)) || /อาการที่ต้องกลับมา|red flag/i.test(composeNote());
 }
 function checkSafety() {
+  if (!built) return;
   const fu = lines.fu.value.trim();
   const ph = /\[(side|part|อวัยวะ)\]/.test(composeNote() + $("#certDx").value);
   const w = $("#safetyWarn");
@@ -571,6 +401,7 @@ $("#btnCopy").addEventListener("click", async () => {
   else toast("Copy ไม่สำเร็จ ลองเลือกข้อความแล้วกด Ctrl+C");
 });
 function clearAll() {
+  if (!built) return;
   for (const s of SECTIONS) { lines[s.id].value = ""; grow(lines[s.id]); }
   pick.side = null; pick.part = null; markPick();
   inserted = []; prefill(); renderPalettes(); checkSafety();
@@ -790,9 +621,44 @@ $("#btnLockSetup").addEventListener("click", () => {
     toast((await copyText(code)) ? "Copy โค้ดรหัสแล้ว ส่งให้ Claude ได้เลย" : "เลือกโค้ดแล้วกด Ctrl+C");
   };
 });
-build();
+/* ---------- load templates, then build the page ---------- */
+const TPL_CACHE = "tpl-cache-" + PAGE_KEY;
+function thStamp(t) { const d = new Date(t); return isNaN(d) ? "" : d.getDate() + " " + TH_MON[d.getMonth()] + " " + String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0"); }
+async function fetchTpl(url, page, back) {
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch(url + (url.includes("?") ? "&" : "?") + "tpl=" + encodeURIComponent(page) + (back ? "&back=" + back : "") + "&_=" + Date.now(), { signal: ctl.signal });
+    return await r.json();
+  } finally { clearTimeout(t); }
+}
+async function loadTemplates() {
+  let d = null, info = "";
+  const url = getSaveUrl();
+  if (url) {
+    try {
+      const j = await fetchTpl(url, PAGE_KEY);
+      if (j && j.ok && validTpl(j.data)) { d = j.data; info = "แม่แบบจาก Sheet · แก้ล่าสุด " + thStamp(j.at); try { localStorage.setItem(TPL_CACHE, JSON.stringify({ data: d, at: j.at })); } catch (e) {} }
+      else if (j && j.ok) { info = "แม่แบบตั้งต้น (ยังไม่เคยแก้)"; try { localStorage.removeItem(TPL_CACHE); } catch (e) {} d = window.TPL.DEFAULT; }
+    } catch (e) {}
+  }
+  if (!d) { try { const c = JSON.parse(localStorage.getItem(TPL_CACHE) || "null"); if (c && validTpl(c.data)) { d = c.data; info = "แม่แบบที่จำไว้ในเครื่อง (" + thStamp(c.at) + ") ต่อ Sheet ไม่ได้"; } } catch (e) {} }
+  if (!d) { d = window.TPL.DEFAULT; info = info || (url ? "แม่แบบตั้งต้น (ต่อ Sheet ไม่ได้)" : "แม่แบบตั้งต้น (ยังไม่ได้ตั้งค่า ⚙)"); }
+  useTemplates(d);
+  $("#tplInfo").textContent = info;
+}
+// turn the current note into a new one-click case and open the editor (same tab)
+$("#btnAsCase").addEventListener("click", () => {
+  if (!composeNote()) return toast("ยังไม่มีข้อความ");
+  const toT = makeSub(tok(), { S: "{S}", P: "{P}", ST: "{ST}", PT: "{PT}" });
+  const fill = {}; for (const s of SECTIONS) { const v = lines[s.id].value.replace(/\s+$/, ""); if (v.trim()) fill[s.id] = toT(v); }
+  const nc = { name: "", fill, dxText: toT($("#certDx").value.trim()), rest: cert.rest || 0, op: !!cert.op,
+               part: pick.part != null ? PART_OPTS[pick.part].en : "" };
+  try { sessionStorage.setItem("tpl-newcase-v1", JSON.stringify(nc)); } catch (e) {}
+  location.href = "edit.html?page=" + PAGE_KEY + "&newcase=1";
+});
 certBuild();
 lockInit();
+loadTemplates().then(build, () => { useTemplates(window.TPL.DEFAULT); build(); });
 </script>
 </body>
 </html>
